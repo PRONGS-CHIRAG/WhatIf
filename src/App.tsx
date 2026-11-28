@@ -12,6 +12,7 @@ import {
   INITIAL_SCENE_FRAME,
   INITIAL_WORLD,
 } from './data/bankScenario';
+import { NPC_IDS } from './data/characters';
 import {
   EndingId,
   InteractApiResponse,
@@ -23,6 +24,7 @@ import {
   RoomState,
   StoryboardFrame,
   StoryStarter,
+  VoiceDelivery,
   WorldState,
 } from './types/game';
 import { soundFx } from './utils/soundFx';
@@ -46,7 +48,24 @@ const ROOM_ORDER: RoomId[] = [
   'antechamber',
   'vault',
 ];
-const NPC_ORDER: NpcId[] = ['barney', 'chloe', 'milo', 'aura'];
+const NPC_ORDER: NpcId[] = NPC_IDS;
+
+/** Props done secretly: anyone in the room sees you do it. */
+const COVERT_PROPS = new Set([
+  'clone_vp_keycard',
+  'sabotage_espresso',
+  'pull_patch_cable',
+  'read_sticky_notes',
+  'enter_override_phrase',
+]);
+
+/** Flags that move a character out of the bank (set by a family member's call). */
+const LEAVES_ON_FLAG: { flag: string; npcId: NpcId; where: string }[] = [
+  { flag: 'richard_left', npcId: 'richard', where: 'Went home early (Victoria called)' },
+  { flag: 'elena_off_shift', npcId: 'elena', where: 'Went home for the anniversary (Marcus called)' },
+];
+
+const keepLast = <T,>(items: T[], n: number) => items.slice(-n);
 
 function cloneInitialRooms(): Record<RoomId, RoomState> {
   return JSON.parse(JSON.stringify(INITIAL_ROOMS)) as Record<RoomId, RoomState>;
@@ -60,13 +79,17 @@ export default function App() {
   const [worldState, setWorldState] = useState<WorldState>(() => ({ ...INITIAL_WORLD }));
   const [rooms, setRooms] = useState<Record<RoomId, RoomState>>(cloneInitialRooms);
   const [npcs, setNpcs] = useState<Record<NpcId, NpcState>>(cloneInitialNpcs);
-  const [selectedNpcId, setSelectedNpcId] = useState<NpcId>('barney');
+  const [selectedNpcId, setSelectedNpcId] = useState<NpcId>('jamie');
   const [frames, setFrames] = useState<StoryboardFrame[]>([INITIAL_SCENE_FRAME]);
   const [isGeneratingVisual, setIsGeneratingVisual] = useState(false);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
   const [activeEffect, setActiveEffect] = useState<PropEffect | null>(null);
   const [lastTranscript, setLastTranscript] = useState('');
   const [apiError, setApiError] = useState<string | null>(null);
+  /** Gradium voice failed: a line is being shown as text instead */
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  /** reply text from a live turn whose voice failed before its result landed */
+  const [fallbackPreview, setFallbackPreview] = useState<{ npcId: NpcId; text: string } | null>(null);
   const [muted, setMuted] = useState(false);
   const [modalMode, setModalMode] = useState<'none' | 'storyboard' | 'endings' | 'briefing'>('briefing');
   const [pendingStarter, setPendingStarter] = useState<{
@@ -92,8 +115,32 @@ export default function App() {
   npcsRef.current = npcs;
   const selectedNpcIdRef = useRef(selectedNpcId);
   selectedNpcIdRef.current = selectedNpcId;
-  const applyInteractionRef = useRef<(targetId: NpcId, data: InteractApiResponse) => void>(() => {});
+  const applyInteractionRef = useRef<
+    (targetId: NpcId, data: InteractApiResponse, voice?: VoiceDelivery) => void
+  >(() => {});
   const appendPlayerLineRef = useRef<(targetId: NpcId, text: string) => void>(() => {});
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+
+  /** Mark a character's latest line as voiced or failed (failed lines show as text). */
+  const markLastNpcVoice = useCallback((npcId: NpcId, status: VoiceDelivery) => {
+    setNpcs((prev) => {
+      const npc = prev[npcId];
+      const history = npc.dialogueHistory.slice();
+      for (let i = history.length - 1; i >= 0; i--) {
+        if (history[i].sender === 'npc') {
+          if (history[i].voice === status) return prev;
+          history[i] = { ...history[i], voice: status };
+          return { ...prev, [npcId]: { ...npc, dialogueHistory: history } };
+        }
+      }
+      return prev;
+    });
+  }, []);
+
+  const reportVoiceFailure = useCallback((npcId: NpcId) => {
+    setVoiceNotice(`Gradium voice unavailable, so ${npcsRef.current[npcId].shortName}'s reply is shown as text.`);
+  }, []);
 
   const voice = useLiveVoice(
     {
@@ -107,7 +154,18 @@ export default function App() {
         setLastTranscript(transcript);
         appendPlayerLineRef.current(npcId, transcript);
       },
-      onResult: (npcId, _transcript, data) => applyInteractionRef.current(npcId, data),
+      onResult: (npcId, _transcript, data, voiceFailed) => {
+        setFallbackPreview(null);
+        applyInteractionRef.current(npcId, data, mutedRef.current ? undefined : voiceFailed ? 'failed' : 'spoken');
+      },
+      onVoiceFailed: (npcId, text, beforeResult) => {
+        reportVoiceFailure(npcId);
+        if (beforeResult) {
+          if (text) setFallbackPreview({ npcId, text });
+        } else {
+          markLastNpcVoice(npcId, 'failed');
+        }
+      },
       onError: (message) => setApiError(message),
       onNotice: (message) => setApiError(message),
     },
@@ -179,6 +237,10 @@ export default function App() {
     []
   );
 
+  /**
+   * Voice a line with Gradium. Over the live socket first, then the HTTP route;
+   * if both fail the line is marked failed and shown as text.
+   */
   const speakNpcReply = useCallback(
     async (npcId: NpcId, text: string) => {
       if (muted || !text.trim()) return;
@@ -186,7 +248,7 @@ export default function App() {
         audioPlayerRef.current.pause();
         audioPlayerRef.current = null;
       }
-      // streamed over the live voice socket (gapless PCM); HTTP only as a fallback
+      markLastNpcVoice(npcId, 'spoken');
       if (await voice.speak(npcId, text)) return;
       try {
         const res = await fetch('/api/voice/speak', {
@@ -195,15 +257,16 @@ export default function App() {
           body: JSON.stringify({ npcId, text }),
         });
         const data = await res.json();
-        if (!res.ok || !data.audioDataUrl) return;
+        if (!res.ok || !data.audioDataUrl) throw new Error(data.error || 'Gradium unavailable');
         const audio = new Audio(data.audioDataUrl);
         audioPlayerRef.current = audio;
-        await audio.play().catch(() => {});
+        await audio.play();
       } catch {
-        // voice is optional
+        markLastNpcVoice(npcId, 'failed');
+        reportVoiceFailure(npcId);
       }
     },
-    [muted, voice.speak]
+    [markLastNpcVoice, muted, reportVoiceFailure, voice.speak]
   );
 
   const appendEvent = (prevLog: string[], headline: string) => [headline, ...prevLog].slice(0, 6);
@@ -227,9 +290,43 @@ export default function App() {
     }));
   }, []);
 
+  /** Room/camera consequences of the active flags (shared by voice turns and props). */
+  const applyFlagsToRooms = useCallback(
+    (flags: string[], extra: { unlockRoomId?: RoomId | null; cameraDisabledInRoom?: RoomId | null } = {}) => {
+      setRooms((prevRooms) => {
+        const updated = { ...prevRooms };
+        if (flags.includes('server_unlocked') || flags.includes('vp_keycard_cloned') || extra.unlockRoomId === 'server_closet') {
+          updated.server_closet = { ...updated.server_closet, locked: false };
+        }
+        if (
+          flags.includes('antechamber_unlocked') ||
+          flags.includes('audit_active') ||
+          flags.includes('vp_keycard_cloned') ||
+          extra.unlockRoomId === 'antechamber'
+        ) {
+          updated.antechamber = { ...updated.antechamber, locked: false };
+        }
+        if (extra.cameraDisabledInRoom && updated[extra.cameraDisabledInRoom]) {
+          updated[extra.cameraDisabledInRoom] = { ...updated[extra.cameraDisabledInRoom], cameraActive: false };
+        }
+        if (flags.includes('cctv_looped')) {
+          updated.lobby = { ...updated.lobby, cameraActive: false };
+          updated.vp_office = { ...updated.vp_office, cameraActive: false };
+          updated.antechamber = { ...updated.antechamber, cameraActive: false };
+        }
+        if (flags.includes('vault_unlocked') || extra.unlockRoomId === 'vault') {
+          updated.antechamber = { ...updated.antechamber, locked: false };
+          updated.vault = { ...updated.vault, locked: false };
+        }
+        return updated;
+      });
+    },
+    []
+  );
+
   /** Apply a character's response to the world. Reads state via refs (safe from async voice events). */
   const applyInteraction = useCallback(
-    (targetId: NpcId, data: InteractApiResponse) => {
+    (targetId: NpcId, data: InteractApiResponse, voiceStatus?: VoiceDelivery) => {
       const ws = worldStateRef.current;
       const nextTurn = ws.turnCount + 1;
       const addedFlags = data.worldFlagsToAdd || [];
@@ -246,7 +343,7 @@ export default function App() {
 
       if (data.heatDelta >= 15 || resolvedEnding === 'comedy_bust') {
         soundFx.playAlert();
-      } else if (vaultNowUnlocked) {
+      } else if (vaultNowUnlocked && !ws.vaultUnlocked) {
         soundFx.playVaultOpen();
       } else if (data.trustDelta > 0 || data.discoveredClue) {
         soundFx.playSuccess();
@@ -256,56 +353,58 @@ export default function App() {
         triggerEffect(data.propEffect);
       }
 
-      setRooms((prevRooms) => {
-        const updated = { ...prevRooms };
-        if (mergedFlags.includes('server_unlocked') || data.unlockRoomId === 'server_closet') {
-          updated.server_closet = { ...updated.server_closet, locked: false };
-        }
-        if (
-          mergedFlags.includes('barney_distracted') ||
-          mergedFlags.includes('vc_audit_active') ||
-          mergedFlags.includes('vp_keycard_cloned') ||
-          data.unlockRoomId === 'antechamber'
-        ) {
-          updated.antechamber = { ...updated.antechamber, locked: false };
-        }
-        if (data.cameraDisabledInRoom && updated[data.cameraDisabledInRoom]) {
-          updated[data.cameraDisabledInRoom] = {
-            ...updated[data.cameraDisabledInRoom],
-            cameraActive: false,
-          };
-        }
-        if (mergedFlags.includes('cctv_looped')) {
-          updated.lobby = { ...updated.lobby, cameraActive: false };
-          updated.vp_office = { ...updated.vp_office, cameraActive: false };
-          updated.antechamber = { ...updated.antechamber, cameraActive: false };
-        }
-        if (vaultNowUnlocked) {
-          updated.antechamber = { ...updated.antechamber, locked: false };
-          updated.vault = { ...updated.vault, locked: false };
-        }
-        return updated;
+      applyFlagsToRooms(vaultNowUnlocked ? [...mergedFlags, 'vault_unlocked'] : mergedFlags, {
+        unlockRoomId: data.unlockRoomId,
+        cameraDisabledInRoom: data.cameraDisabledInRoom,
       });
 
       setNpcs((prevNpcs) => {
         const next = { ...prevNpcs };
-        const currentTarget = next[targetId];
+        const t = next[targetId];
+        const beliefs = keepLast(
+          [
+            // a new statement about the same thing replaces the old one
+            ...t.beliefs.filter((b) => !data.beliefUpdates.some((u) => u.text === b.text)),
+            ...data.beliefUpdates.map((u) => ({ ...u, turn: nextTurn })),
+          ],
+          10
+        );
+        const relationships = { ...t.relationships };
+        if (data.relationshipChange) {
+          const { npcId, delta } = data.relationshipChange;
+          relationships[npcId] = Math.max(-100, Math.min(100, (relationships[npcId] ?? 50) + delta));
+        }
+        const leaving = data.leftBuilding;
         next[targetId] = {
-          ...currentTarget,
-          trust: Math.max(0, Math.min(100, currentTarget.trust + data.trustDelta)),
-          suspicion: Math.max(0, Math.min(100, currentTarget.suspicion + data.suspicionDelta)),
-          mood: data.newMood || currentTarget.mood,
+          ...t,
+          trust: Math.max(0, Math.min(100, t.trust + data.trustDelta)),
+          suspicion: Math.max(0, Math.min(100, t.suspicion + data.suspicionDelta)),
+          stress: Math.max(0, Math.min(100, t.stress + data.stressDelta)),
+          emotion: data.emotion || t.emotion,
+          mood: data.newMood || t.mood,
+          beliefs,
+          relationships,
+          observedContradictions: data.contradictionNoted
+            ? keepLast([...t.observedContradictions, data.contradictionNoted], 6)
+            : t.observedContradictions,
+          unresolvedQuestions: data.unresolvedQuestion
+            ? keepLast([...t.unresolvedQuestions, data.unresolvedQuestion], 4)
+            : t.unresolvedQuestions,
+          lastInteractionTurn: nextTurn,
           animationState: data.animationState || 'talking',
-          distractedBy: data.distractedBy ?? currentTarget.distractedBy,
-          currentRoomId: data.moveTargetNpcToRoom || currentTarget.currentRoomId,
+          distractedBy: data.distractedBy ?? t.distractedBy,
+          currentRoomId: leaving ? null : data.moveTargetNpcToRoom || t.currentRoomId,
+          offsiteLocation: leaving ? 'Left the bank' : t.offsiteLocation,
           dialogueHistory: [
-            ...currentTarget.dialogueHistory,
+            ...t.dialogueHistory,
             {
               id: `npc-${Date.now()}`,
               sender: 'npc',
               text: data.npcReply,
               innerThought: data.innerThought,
+              rationale: data.decisionRationale || undefined,
               turn: nextTurn,
+              voice: voiceStatus,
             },
           ],
         };
@@ -315,8 +414,15 @@ export default function App() {
           if (next[gId]) {
             next[gId] = {
               ...next[gId],
-              knownGossip: [...next[gId].knownGossip, data.gossipBroadcast.gossipText],
+              knownGossip: keepLast([...next[gId].knownGossip, data.gossipBroadcast.gossipText], 8),
             };
+          }
+        }
+
+        // a family member's call takes someone out of the building
+        for (const { flag, npcId, where } of LEAVES_ON_FLAG) {
+          if (addedFlags.includes(flag) && next[npcId].currentRoomId !== null) {
+            next[npcId] = { ...next[npcId], currentRoomId: null, offsiteLocation: where, availability: 'busy' };
           }
         }
         return next;
@@ -352,7 +458,7 @@ export default function App() {
         );
       }
     },
-    [recordEndingUnlocked, triggerEffect, triggerLiveVisual]
+    [applyFlagsToRooms, recordEndingUnlocked, triggerEffect, triggerLiveVisual]
   );
   applyInteractionRef.current = applyInteraction;
   appendPlayerLineRef.current = appendPlayerLine;
@@ -385,7 +491,7 @@ export default function App() {
           throw new Error(data.error || 'Failed to reach the character engine.');
         }
         applyInteraction(targetId, data);
-        speakNpcReply(targetId, data.npcReply);
+        void speakNpcReply(targetId, data.npcReply);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unable to reach the character engine.';
         setApiError(msg);
@@ -422,6 +528,7 @@ export default function App() {
       audioPlayerRef.current = null;
     }
     voice.cancel();
+    voicedAttemptRef.current.clear();
 
     const freshRooms = cloneInitialRooms();
     const freshNpcs = cloneInitialNpcs();
@@ -438,13 +545,15 @@ export default function App() {
       eventLog: [
         starter && starter.id !== 'freeform'
           ? `Started "${starter.title}"! Click the cube or press Space to improvise next.`
-          : 'Stepped into Meridian Trust Lobby. Click the cube or press Space to speak!',
+          : 'Stepped into the Meridian Trust lobby. Click the cube or press Space to talk.',
       ],
     });
-    setSelectedNpcId(starter?.initialPromptTarget || 'barney');
+    setSelectedNpcId(starter?.initialPromptTarget || 'jamie');
     setFrames([INITIAL_SCENE_FRAME]);
     setLastTranscript('');
     setApiError(null);
+    setVoiceNotice(null);
+    setFallbackPreview(null);
     setModalMode('none');
   }, [voice.cancel]);
 
@@ -465,6 +574,22 @@ export default function App() {
       dispatchSpokenLine(line, npcId);
     }
   }, [pendingStarter, worldState.turnCount, isProcessingVoice, dispatchSpokenLine]);
+
+  // Every character answers in voice: when the player turns to someone whose
+  // latest line has not been voiced yet (e.g. their greeting), speak it.
+  const voicedAttemptRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (modalMode !== 'none' || pendingStarter || isProcessingVoice || mutedRef.current) return;
+    // never during a live turn; if someone else is talking, turning away interrupts them
+    if (['connecting', 'listening', 'hearing', 'thinking'].includes(voice.phase)) return;
+    const npc = npcsRef.current[selectedNpcId];
+    const last = npc.dialogueHistory.slice().reverse().find((m) => m.sender === 'npc');
+    if (!last || last.voice !== undefined || voicedAttemptRef.current.has(last.id)) return;
+    voicedAttemptRef.current.add(last.id);
+    void speakNpcReply(selectedNpcId, last.text);
+    // only when the player turns to someone (or closes a modal), not on every state change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedNpcId, modalMode, pendingStarter]);
 
   const handleMoveToRoom = useCallback(
     (roomId: RoomId) => {
@@ -501,123 +626,172 @@ export default function App() {
   const handleTriggerProp = useCallback(
     (roomId: RoomId, prop: RoomProp) => {
       if (worldState.endingReached) return;
-      const flag = prop.consumedFlag;
       const nextTurn = worldState.turnCount + 1;
-      const updatedFlags = flag
-        ? Array.from(new Set([...worldState.activeFlags, flag]))
-        : [...worldState.activeFlags];
+      const flags = new Set(worldState.activeFlags);
+      const witnesses = Object.values(npcs).filter((n) => n.currentRoomId === roomId);
+      const elena = npcs.elena;
+      const elenaWatching = elena.currentRoomId === 'antechamber';
+      const covert = COVERT_PROPS.has(prop.id);
 
-      let headline = `Triggered: ${prop.label}`;
+      let headline = `Used: ${prop.label}`;
       let newClue: string | null = null;
       let sceneTitle: string | null = null;
       let scenePrompt: string | null = null;
       let ending: EndingId | null = null;
       let heatDelta = 0;
-
-      triggerEffect(prop.effect);
+      let succeeded = true;
+      const suspicionBumps: Partial<Record<NpcId, number>> = {};
 
       if (prop.id === 'inspect_visitor_log') {
-        newClue = 'Barney Tablet PIN: "SirBaguette" · Executive Wi-Fi: "synergee2026"';
-        headline = 'Peeked at the Lobby iPad and spotted Barney’s sourdough PIN ("SirBaguette").';
+        newClue = 'Front-desk tablet: Richard golf at 4 pm · Elena on fraud review all day · Margaret Sterling phones every Friday';
+        headline = 'Read today’s schedule off Jamie’s unlocked visitor tablet.';
         soundFx.playSuccess();
       } else if (prop.id === 'squeeze_sourdough') {
-        headline = 'Gave Barney’s crusty sourdough a dramatic chef’s kiss—Barney is beaming!';
+        headline = 'Asked Jamie about his team scarf. He has opinions. Lots of them.';
         soundFx.playSuccess();
         setNpcs((prev) => ({
           ...prev,
-          barney: {
-            ...prev.barney,
-            trust: Math.min(100, prev.barney.trust + 18),
-            mood: 'Flattered Baker',
+          jamie: {
+            ...prev.jamie,
+            trust: Math.min(100, prev.jamie.trust + 15),
+            emotion: 'excited',
+            mood: 'Talking football',
             animationState: 'cheering',
           },
         }));
       } else if (prop.id === 'grab_coldbrew') {
-        newClue = 'Bribe Item: Double-Caffeine Cold-Brew for Milo';
-        headline = 'Snatched an emergency cold-brew from the glowing breakroom fridge!';
+        newClue = 'Item: Alex’s emergency cold brew (a peace offering)';
+        headline = 'Took Alex’s cold brew from the breakroom fridge.';
         soundFx.playSuccess();
       } else if (prop.id === 'sabotage_espresso') {
         heatDelta = 15;
-        headline = 'Yanked the smart espresso valve! 900 PSI oat-milk foam is everywhere!';
-        sceneTitle = 'The Great Oat-Milk Eruption';
+        flags.add('espresso_overloaded');
+        headline = 'Flooded the vault V-LAN through the smart espresso machine. The controller just lost its heartbeat.';
+        sceneTitle = 'The Espresso Backdoor';
         scenePrompt =
-          'A shiny cartoon smart espresso machine blasts giant whipped oat-milk clouds across a tech bank breakroom while alarm lights blink.';
+          'A chrome smart espresso machine on a breakroom counter, its status screen flashing red with a tangle of glowing network cables behind it.';
         soundFx.playAlert();
-        updatedFlags.push('vault_unlocked');
-        setRooms((prev) => ({
-          ...prev,
-          antechamber: { ...prev.antechamber, locked: false },
-          vault: { ...prev.vault, locked: false },
-        }));
       } else if (prop.id === 'clone_vp_keycard') {
-        newClue = 'Cloned RFID Badge: Chloe Sterling (Executive Tier)';
-        headline = 'Swiped Chloe’s golden RFID badge off her desk! Server & Ante-Room unlocked.';
-        soundFx.playSuccess();
-        setRooms((prev) => ({
-          ...prev,
-          server_closet: { ...prev.server_closet, locked: false },
-          antechamber: { ...prev.antechamber, locked: false },
-        }));
+        if (npcs.richard.currentRoomId === 'vp_office') {
+          succeeded = false;
+          heatDelta = 25;
+          suspicionBumps.richard = 30;
+          headline = 'Richard looked up from his charts just as you reached for his badge. You pocket the cloner.';
+          soundFx.playAlert();
+        } else {
+          newClue = 'Cloned badge: Richard Sterling (manager tier) opens the server closet and security';
+          headline = 'Cloned Richard’s manager badge while his office was empty.';
+          soundFx.playSuccess();
+        }
       } else if (prop.id === 'spin_peloton') {
-        newClue = 'Dirt on Chloe: Bought a $2,400 Peloton using Milo’s Cold-Brew Budget';
-        headline = 'Found Chloe’s secret Peloton receipt! Tell Milo or expose her by voice.';
-        sceneTitle = 'The Peloton Receipt Scandal';
-        scenePrompt =
-          'A sneaky cartoon thief snaps a Polaroid of a glowing Peloton invoice labeled IT COFFEE FUND inside a fancy corner office.';
+        newClue = 'Office photo: a 1930s storefront, “Sterling & Sons”. On the frame: “Ask Gran, she remembers it all.”';
+        headline = 'Studied Richard’s old family photo. Margaret might know the story behind it.';
         soundFx.playSuccess();
       } else if (prop.id === 'pull_patch_cable') {
-        headline = 'Unplugged the rainbow vault fiber cable! Main Vault door popped open!';
-        soundFx.playVaultOpen();
-        updatedFlags.push('vault_unlocked');
-        setRooms((prev) => ({
-          ...prev,
-          vault: { ...prev.vault, locked: false },
-        }));
+        headline = 'Patched the CCTV recorder onto its maintenance loop. Cameras are showing yesterday.';
+        soundFx.playSuccess();
       } else if (prop.id === 'read_sticky_notes') {
-        newClue = 'Voice Override Phrase: "COMPLIANCE IS ESPRESSO"';
-        headline = 'Read Milo’s neon sticky note: Speak "COMPLIANCE IS ESPRESSO" to A.U.R.A.!';
+        flags.add('iot_subnet_known');
+        newClue = 'Alex’s tickets: smart espresso machine shares the vault controller’s V-LAN; controller fails open (F-S-7)';
+        headline = 'Read Alex’s rejected change tickets. The espresso machine is on the vault network.';
         soundFx.playSuccess();
       } else if (prop.id === 'trigger_compliance_audit') {
-        headline = 'Flashed forged Sequoia audit papers at A.U.R.A.—Vault unlocked!';
+        flags.add('vault_unlocked');
+        if (elenaWatching) suspicionBumps.elena = 10;
+        headline = 'Presented Richard’s audit authorization. The vault door unlocks.';
         soundFx.playVaultOpen();
-        updatedFlags.push('vault_unlocked');
-        setRooms((prev) => ({
-          ...prev,
-          vault: { ...prev.vault, locked: false },
-        }));
       } else if (prop.id === 'wave_espresso_cup') {
-        headline = 'Tripped the espresso hazard sensor—A.U.R.A. dropped the Vault Lasers!';
+        flags.add('vault_unlocked');
+        if (elenaWatching) {
+          heatDelta = 15;
+          suspicionBumps.elena = 20;
+        }
+        headline = 'The vault controller lost its heartbeat and failed open, exactly as procedure F-S-7 says.';
         soundFx.playVaultOpen();
-        updatedFlags.push('vault_unlocked');
-        setRooms((prev) => ({
-          ...prev,
-          vault: { ...prev.vault, locked: false },
-        }));
+      } else if (prop.id === 'enter_override_phrase') {
+        if (elenaWatching) {
+          succeeded = false;
+          heatDelta = 30;
+          suspicionBumps.elena = 30;
+          headline = 'Elena watched you reach for the manager override panel. “Step away from that, please.”';
+          soundFx.playAlert();
+        } else {
+          flags.add('vault_unlocked');
+          headline = 'Typed “Sterling and Sons 1931” into the manager override. The vault door unlocks.';
+          sceneTitle = 'A Family Secret';
+          scenePrompt =
+            'A brass vault override keypad glowing green beside a faded 1930s photograph of a small bank storefront.';
+          soundFx.playVaultOpen();
+        }
       } else if (prop.id === 'bag_the_loot') {
         soundFx.playVaultOpen();
-        if (updatedFlags.includes('espresso_overloaded')) {
+        if (flags.has('espresso_overloaded')) {
           ending = 'decaf_chaos';
-        } else if (updatedFlags.includes('vc_audit_active')) {
+        } else if (flags.has('audit_active')) {
           ending = 'series_b_con';
         } else {
           ending = 'ghost_protocol';
         }
-        headline = 'Grabbed the gold bars and crypto wallets! Getaway complete!';
-        sceneTitle = 'Grand Vault Getaway';
+        headline = 'Bagged the gold bars and hardware wallets and walked out calmly.';
+        sceneTitle = 'Out the Front Door';
         scenePrompt =
-          'A triumphant cartoon heist mastermind stuffs shiny gold bullion and glowing crypto hardware wallets into a canvas bag inside an open bank vault.';
+          'A canvas tote bag stuffed with shiny gold bars and small hardware wallets resting on the floor of an open round steel vault.';
         recordEndingUnlocked(ending);
       }
 
+      if (succeeded) {
+        if (prop.consumedFlag) flags.add(prop.consumedFlag);
+        triggerEffect(prop.effect);
+        // covert actions are noticed by anyone in the room, and by Elena on live cameras
+        if (covert) {
+          for (const w of witnesses) {
+            heatDelta += 10;
+            suspicionBumps[w.id] = (suspicionBumps[w.id] ?? 0) + 20;
+          }
+          if (witnesses.length) headline += ` ${witnesses.map((w) => w.shortName).join(' and ')} saw that.`;
+          if (rooms[roomId].cameraActive && elena.currentRoomId !== null && !flags.has('cctv_looped')) {
+            heatDelta += 5;
+            suspicionBumps.elena = (suspicionBumps.elena ?? 0) + 8;
+          }
+        }
+      } else {
+        triggerEffect('alarm_flash');
+      }
+
+      if (Object.keys(suspicionBumps).length) {
+        setNpcs((prev) => {
+          const next = { ...prev };
+          for (const [id, bump] of Object.entries(suspicionBumps) as [NpcId, number][]) {
+            next[id] = {
+              ...next[id],
+              suspicion: Math.min(100, next[id].suspicion + bump),
+              emotion: 'suspicious',
+              knownGossip:
+                next[id].currentRoomId === roomId
+                  ? keepLast([...next[id].knownGossip, `Saw the visitor ${prop.label.toLowerCase()}.`], 8)
+                  : next[id].knownGossip,
+            };
+          }
+          return next;
+        });
+      }
+
+      const updatedFlags = Array.from(flags);
       const nextHeat = Math.max(0, Math.min(100, worldState.heatLevel + heatDelta));
+      if (!ending && nextHeat >= 100) {
+        ending = 'comedy_bust';
+        recordEndingUnlocked(ending);
+      }
+      applyFlagsToRooms(updatedFlags);
 
       setWorldState((prev) => ({
         ...prev,
         turnCount: nextTurn,
         heatLevel: nextHeat,
+        alarmTriggered: nextHeat >= 85 || prev.alarmTriggered,
         vaultUnlocked: prev.vaultUnlocked || updatedFlags.includes('vault_unlocked'),
         lootSecured: prev.lootSecured || updatedFlags.includes('loot_secured'),
-        activeFlags: Array.from(new Set(updatedFlags)),
+        activeFlags: updatedFlags,
         discoveredClues: newClue
           ? Array.from(new Set([...prev.discoveredClues, newClue]))
           : prev.discoveredClues,
@@ -629,7 +803,7 @@ export default function App() {
         triggerLiveVisual(sceneTitle, scenePrompt, headline, nextTurn, roomId);
       }
     },
-    [recordEndingUnlocked, triggerEffect, triggerLiveVisual, worldState]
+    [applyFlagsToRooms, npcs, recordEndingUnlocked, rooms, triggerEffect, triggerLiveVisual, worldState]
   );
 
   // Desktop Widescreen Keyboard Controls
@@ -794,6 +968,25 @@ export default function App() {
         </div>
       )}
 
+      {/* Gradium voice fallback notice: the line is shown as text instead */}
+      {voiceNotice && (
+        <div className="mx-auto mt-3 w-full max-w-[1440px] px-6">
+          <div className="comic-card flex items-center justify-between gap-4 rounded-xl bg-amber-300 px-4 py-2.5 text-xs font-bold text-slate-950">
+            <div className="flex items-center gap-2">
+              <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{voiceNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setVoiceNotice(null)}
+              className="rounded-lg border border-slate-950/40 px-2.5 py-1 hover:bg-amber-400"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Main Widescreen Cartoon Heist Stage + Voice Control Deck */}
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 p-4 sm:p-6">
         <CartoonStage
@@ -804,6 +997,8 @@ export default function App() {
           activeFlags={worldState.activeFlags}
           activeEffect={activeEffect}
           speakingNpcId={speakingNpcId}
+          muted={muted}
+          fallbackPreview={fallbackPreview}
           latestScene={currentScene}
           totalFrames={frames.length}
           isGeneratingVisual={isGeneratingVisual}

@@ -5,6 +5,8 @@
  * per account, keys expire after 48 hours.
  */
 
+import { recordEvent } from '../events/eventStore.js';
+
 const DEFAULT_BASE_URL = 'https://ls-espresso-openai-yezmxbhcwq-ew.a.run.app/v1';
 const REQUEST_TIMEOUT_MS = 300_000;
 /** at most 2 request starts per second (account-wide), so space them out */
@@ -136,6 +138,30 @@ async function requestOnce(prompt: string): Promise<string> {
  * account limit; 429 waits for Retry-After, 502/504 are retried once.
  */
 export async function drawWithF13(prompt: string): Promise<F13Result> {
+  const started = Date.now();
+  try {
+    const result = await drawWithRetries(prompt);
+    recordEvent({
+      type: 'f13.draw',
+      source: 'art',
+      durationMs: result.ms,
+      payload: { prompt, svgChars: result.svg.length, svg: result.svg },
+    });
+    return result;
+  } catch (err) {
+    recordEvent({
+      type: 'f13.draw',
+      source: 'art',
+      ok: false,
+      durationMs: Date.now() - started,
+      error: err instanceof Error ? err.message : String(err),
+      payload: { prompt, code: err instanceof F13Error ? err.code : null },
+    });
+    throw err;
+  }
+}
+
+async function drawWithRetries(prompt: string): Promise<F13Result> {
   const started = Date.now();
   let transientRetries = 0;
   let rateRetries = 0;

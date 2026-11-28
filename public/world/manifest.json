@@ -483,6 +483,204 @@
       },
       "f13Ms": 21033,
       "generatedAt": "2026-11-28T19:46:38.302Z"
+    },
+    "npc-sarah": {
+      "id": "npc-sarah",
+      "kind": "character",
+      "file": "npc-sarah.svg",
+      "url": "/world/npc-sarah.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A woman in her mid thirties with shoulder-length auburn hair in a low ponytail, wearing a navy blue blazer, a white blouse, grey trousers and low black heels, holding a blue clipboard and a white tea mug, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": [],
+            "predictedDrawing": "A woman in her mid thirties with shoulder-length auburn hair in a low ponytail, wearing a navy blue blazer over a white blouse and grey trousers, holding a blue clipboard and a white tea mug, drawn from roughly the waist up in a front view on a transparent background."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A woman in her mid thirties with shoulder-length auburn hair in a low ponytail, wearing a navy blue blazer, a white blouse, grey trousers and low black heels, holding a blue clipboard and a white tea mug, standing, full body, front view."
+      },
+      "f13Ms": 26330,
+      "generatedAt": "2026-11-28T22:48:35.708Z"
+    },
+    "npc-jamie": {
+      "id": "npc-jamie",
+      "kind": "character",
+      "file": "npc-jamie.svg",
+      "url": "/world/npc-jamie.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A cheerful young man in his early twenties with curly light-brown hair, wearing a light blue button-down shirt with rolled sleeves, tan chinos, white sneakers and a red-and-white striped football scarf, holding a smartphone, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": [],
+            "predictedDrawing": "A cheerful young man in his early twenties drawn from roughly the waist up in a front view, with curly light-brown hair, a light blue button-down shirt with rolled sleeves, a red-and-white striped football scarf, and holding a smartphone."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A cheerful young man in his early twenties with curly light-brown hair, wearing a light blue button-down shirt with rolled sleeves, tan chinos, white sneakers and a red-and-white striped football scarf, holding a smartphone, standing, full body, front view."
+      },
+      "f13Ms": 22689,
+      "generatedAt": "2026-11-28T22:51:03.209Z"
+    },
+    "npc-alex": {
+      "id": "npc-alex",
+      "kind": "character",
+      "file": "npc-alex.svg",
+      "url": "/world/npc-alex.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A lean man in his late twenties with short black hair and black rectangular glasses, wearing a dark green zip hoodie over a grey t-shirt, black jeans, white sneakers and a staff lanyard, holding an open silver laptop, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": [],
+            "predictedDrawing": "A lean man in his late twenties with short black hair and black rectangular glasses, wearing a dark green zip hoodie over a grey t-shirt, black jeans, and a staff lanyard, holding an open silver laptop in a front view, framed from roughly the waist up."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A lean man in his late twenties with short black hair and black rectangular glasses, wearing a dark green zip hoodie over a grey t-shirt, black jeans, white sneakers and a staff lanyard, holding an open silver laptop, standing, full body, front view."
+      },
+      "f13Ms": 47091,
+      "generatedAt": "2026-11-28T22:51:27.309Z"
+    },
+    "npc-elena": {
+      "id": "npc-elena",
+      "kind": "character",
+      "file": "npc-elena.svg",
+      "url": "/world/npc-elena.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A slim athletic woman in her late thirties with long dark brown hair in a sleek bun, wearing a black turtleneck, a fitted dark grey blazer, black trousers and black ankle boots, a silver badge clipped at her waist, holding a black tablet, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": [],
+            "predictedDrawing": "A slim athletic woman in her late thirties with dark brown hair in a sleek bun, wearing a black turtleneck, fitted dark grey blazer, black trousers, and a silver badge at her waist, holding a black tablet, drawn from roughly the waist up in a front view on a transparent background."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A slim athletic woman in her late thirties with long dark brown hair in a sleek bun, wearing a black turtleneck, a fitted dark grey blazer, black trousers and black ankle boots, a silver badge clipped at her waist, holding a black tablet, standing, full body, front view."
+      },
+      "f13Ms": 64986,
+      "generatedAt": "2026-11-28T22:51:46.723Z"
+    },
+    "npc-richard": {
+      "id": "npc-richard",
+      "kind": "character",
+      "file": "npc-richard.svg",
+      "url": "/world/npc-richard.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A tall broad-shouldered man in his early fifties with neatly combed silver-grey hair and a trimmed grey beard, wearing a charcoal three-piece suit, a burgundy silk tie, polished black oxford shoes and a gold wristwatch, holding a brown leather folio, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": [],
+            "predictedDrawing": "A tall broad-shouldered man in his early fifties drawn from roughly the waist up in a front view, with neatly combed silver-grey hair, a trimmed grey beard, a charcoal three-piece suit, a burgundy silk tie, a gold wristwatch, and a brown leather folio held in hand; shoes are cropped out."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A tall broad-shouldered man in his early fifties with neatly combed silver-grey hair and a trimmed grey beard, wearing a charcoal three-piece suit, a burgundy silk tie, polished black oxford shoes and a gold wristwatch, holding a brown leather folio, standing, full body, front view."
+      },
+      "f13Ms": 66809,
+      "generatedAt": "2026-11-28T22:51:47.564Z"
+    },
+    "npc-victoria": {
+      "id": "npc-victoria",
+      "kind": "character",
+      "file": "npc-victoria.svg",
+      "url": "/world/npc-victoria.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "An elegant woman in her late forties with a sleek chin-length black bob, wearing a camel wool coat over an emerald green silk dress, gold hoop earrings and nude heels, holding a fan of colourful fabric swatches, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": [],
+            "predictedDrawing": "A single woman in her late forties with a sleek chin-length black bob, wearing a camel wool coat over an emerald green silk dress and gold hoop earrings, holding a fan of colourful fabric swatches, drawn from roughly the waist up in a front view on a transparent background."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "An elegant woman in her late forties with a sleek chin-length black bob, wearing a camel wool coat over an emerald green silk dress, gold hoop earrings and nude heels, holding a fan of colourful fabric swatches, standing, full body, front view."
+      },
+      "f13Ms": 67815,
+      "generatedAt": "2026-11-28T22:52:14.584Z"
+    },
+    "npc-marcus": {
+      "id": "npc-marcus",
+      "kind": "character",
+      "file": "npc-marcus.svg",
+      "url": "/world/npc-marcus.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A friendly stocky man in his early forties with short wavy black hair and a neat black beard, wearing a mustard-yellow cardigan over a white shirt, brown corduroy trousers and brown loafers, holding a thick old history book, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": [],
+            "predictedDrawing": "A friendly stocky man in his early forties with short wavy black hair and a neat black beard, wearing a mustard-yellow cardigan over a white shirt, holding a thick old history book, drawn from roughly the waist up in a front view on a transparent background."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A friendly stocky man in his early forties with short wavy black hair and a neat black beard, wearing a mustard-yellow cardigan over a white shirt, brown corduroy trousers and brown loafers, holding a thick old history book, standing, full body, front view."
+      },
+      "f13Ms": 45222,
+      "generatedAt": "2026-11-28T22:52:16.050Z"
+    },
+    "prop-enter_override_phrase": {
+      "id": "prop-enter_override_phrase",
+      "kind": "prop",
+      "file": "prop-enter_override_phrase.svg",
+      "url": "/world/prop-enter_override_phrase.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A brass wall-mounted security keypad with square metal buttons and a small glowing green screen, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": [],
+            "predictedDrawing": "A front-facing brass wall-mounted security keypad with square metal buttons and a small glowing green screen on a transparent background."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A brass wall-mounted security keypad with square metal buttons and a small glowing green screen, front view."
+      },
+      "f13Ms": 44578,
+      "generatedAt": "2026-11-28T22:52:34.408Z"
+    },
+    "npc-margaret": {
+      "id": "npc-margaret",
+      "kind": "character",
+      "file": "npc-margaret.svg",
+      "url": "/world/npc-margaret.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A small dignified elderly woman of about ninety with soft white hair in a neat bun and round gold-rimmed reading glasses, wearing a lavender knitted cardigan over a floral blouse, a long grey skirt and sensible black shoes, holding a folded newspaper and a pencil, standing, full body, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": [],
+            "predictedDrawing": "An elderly woman with soft white hair in a neat bun and round gold-rimmed reading glasses, wearing a lavender knitted cardigan over a floral blouse, holding a folded newspaper and a pencil, drawn from roughly the waist up in a front view on a transparent background."
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A small dignified elderly woman of about ninety with soft white hair in a neat bun and round gold-rimmed reading glasses, wearing a lavender knitted cardigan over a floral blouse, a long grey skirt and sensible black shoes, holding a folded newspaper and a pencil, standing, full body, front view."
+      },
+      "f13Ms": 45933,
+      "generatedAt": "2026-11-28T22:52:37.317Z"
     }
   }
 }

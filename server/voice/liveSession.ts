@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import fs from 'fs';
 import type { IncomingMessage, Server } from 'http';
 import path from 'path';
@@ -5,8 +6,10 @@ import type { Duplex } from 'stream';
 import WebSocket, { WebSocketServer } from 'ws';
 import { InteractApiResponse, NpcId, NpcState, WorldState } from '../../src/types/game.js';
 import { evaluateNpcInteraction } from '../aiEngine.js';
-import { synthesizeWithGemini, transcribeWithGemini } from '../gradium.js';
+import { transcribeWithGemini } from '../gradium.js';
+import { isNpcId, NPC_IDS } from '../../src/data/characters.js';
 import { CHARACTER_MODEL, OVERSEER_MODEL } from '../models.js';
+import { recordEvent, recordVoiceTurn } from '../events/eventStore.js';
 import { GradiumAsrStream, GradiumTtsStream, NPC_VOICES, TTS_SAMPLE_RATE } from './gradiumStreams.js';
 import { judgeTurnCompletion, OVERSEER_MIN_CONFIDENCE } from './overseer.js';
 import { classifyTranscript, CommitReason, pcm16Rms, TurnDetector, TurnEvent } from './turnDetector.js';
@@ -24,10 +27,13 @@ import { classifyTranscript, CommitReason, pcm16Rms, TurnDetector, TurnEvent } f
  * Server → client
  *   listening | speech | pause | partial{text} | turn_end{transcript,reason}
  *   no_speech | reply_text{text} | tts_start{sampleRate} | <binary: u32 turnId + PCM16>
- *   tts_end | tts_fallback{audioDataUrl} | result{data} | metrics{...} | error{message}
+ *   tts_end | tts_failed{npcId, text} | result{data} | metrics{...} | error{message}
+ *
+ * Character speech is Gradium only. When Gradium fails (error, stall, no key)
+ * the server sends tts_failed and the client shows the line as text instead.
  */
 
-const VALID_NPCS: NpcId[] = ['barney', 'chloe', 'milo', 'aura'];
+const VALID_NPCS: NpcId[] = NPC_IDS;
 /** How long after commit we wait for the reply before playing a filler. */
 const FILLER_DELAY_MS = 650;
 /** Max wait for Gradium to return trailing words after a commit-time flush. */
@@ -35,10 +41,14 @@ const FINAL_FLUSH_WAIT_MS = 400;
 const MAX_TURN_PCM_BYTES = 24000 * 2 * 30;
 
 const FILLER_LINES: Record<NpcId, string[]> = {
-  barney: ['Ooh, hmm...', 'Huh? Okay, okay...'],
-  chloe: ['Okay, so...', 'Mm, right...'],
-  milo: ['Ugh, hang on...', 'Hmm, yeah, so...'],
-  aura: ['Processing...', 'One moment, valued guest...'],
+  richard: ['Right.', 'Hm. Go on...'],
+  alex: ['Hang on...', 'Okay, so...'],
+  sarah: ['Let me see...', 'Okay, so...'],
+  elena: ['Hm.', 'Interesting...'],
+  jamie: ['Oh, okay, so...', 'Honestly...'],
+  victoria: ['Mm...', 'Well...'],
+  marcus: ['Ha, well...', 'Hmm, you know...'],
+  margaret: ['Oh, now...', 'Well, dear...'],
 };
 const fillerCache = new Map<string, Buffer>();
 let fillerWarmup: Promise<void> | null = null;
@@ -125,7 +135,8 @@ interface Speculation {
   replyText: string | null;
   bufferedAudio: Buffer[];
   ttsEnded: boolean;
-  fallbackUrl: string | null;
+  /** Gradium could not voice this reply: the client shows it as text */
+  voiceFailed: boolean;
   result: InteractApiResponse | null;
   error: string | null;
   startedAt: number;
@@ -167,13 +178,29 @@ let fillerRotation = 0;
 class LiveVoiceConnection {
   private turn: Turn | null = null;
   private speakJob: { id: number; tts: GradiumTtsStream } | null = null;
+  /** Event-store id for this browser connection. */
+  private readonly sessionId = randomUUID();
+  private readonly openedAt = Date.now();
 
-  constructor(private readonly ws: WebSocket) {
+  constructor(private readonly ws: WebSocket, req?: IncomingMessage) {
+    recordEvent({
+      type: 'ws.open',
+      source: 'voice_ws',
+      sessionId: this.sessionId,
+      payload: { userAgent: req?.headers['user-agent'] ?? null },
+    });
     ws.on('message', (data, isBinary) => {
       if (isBinary) this.onAudio(data as Buffer);
       else this.onJson(data.toString());
     });
-    ws.on('close', () => {
+    ws.on('close', (code) => {
+      recordEvent({
+        type: 'ws.close',
+        source: 'voice_ws',
+        sessionId: this.sessionId,
+        durationMs: Date.now() - this.openedAt,
+        payload: { code },
+      });
       this.endTurn();
       this.speakJob?.tts.cancel();
     });
@@ -181,7 +208,24 @@ class LiveVoiceConnection {
 
   // ---------------------------------------------------------------- transport
   private send(msg: Record<string, unknown>) {
+    this.record('out', msg);
     if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+  }
+
+  /** Every JSON message in either direction goes to the event store (audio frames do not). */
+  private record(direction: 'in' | 'out', msg: Record<string, unknown>) {
+    const type = typeof msg.type === 'string' ? msg.type : 'unknown';
+    recordEvent({
+      type: `${direction === 'in' ? 'client' : 'server'}.${type}`,
+      source: 'voice_ws',
+      direction,
+      sessionId: this.sessionId,
+      turnId: typeof msg.turnId === 'number' ? msg.turnId : Number(msg.turnId) || this.turn?.id,
+      npcId: typeof msg.npcId === 'string' ? msg.npcId : this.turn?.npcId,
+      ok: type !== 'error' && type !== 'tts_failed',
+      error: type === 'error' && typeof msg.message === 'string' ? msg.message : null,
+      payload: msg,
+    });
   }
 
   private sendAudio(turnId: number, pcm: Buffer) {
@@ -196,8 +240,10 @@ class LiveVoiceConnection {
     try {
       msg = JSON.parse(raw);
     } catch {
+      recordEvent({ type: 'client.invalid_json', source: 'voice_ws', direction: 'in', sessionId: this.sessionId, ok: false, payload: { raw } });
       return;
     }
+    this.record('in', msg);
     switch (msg.type) {
       case 'start':
         this.startTurn(msg);
@@ -211,7 +257,7 @@ class LiveVoiceConnection {
         this.speakJob = null;
         break;
       case 'target':
-        if (this.turn && VALID_NPCS.includes(msg.npcId as NpcId)) this.retarget(this.turn, msg.npcId as NpcId);
+        if (this.turn && isNpcId(msg.npcId)) this.retarget(this.turn, msg.npcId);
         break;
       case 'mute':
         if (this.turn) this.turn.muted = Boolean(msg.muted);
@@ -235,7 +281,7 @@ class LiveVoiceConnection {
     this.speakJob = null;
 
     const npcId = msg.npcId as NpcId;
-    if (!VALID_NPCS.includes(npcId) || !msg.worldState || !msg.npcs) {
+    if (!isNpcId(npcId) || !msg.worldState || !msg.npcs) {
       this.send({ type: 'error', stage: 'start', message: 'Invalid voice turn payload.' });
       return;
     }
@@ -463,7 +509,7 @@ class LiveVoiceConnection {
       replyText: null,
       bufferedAudio: [],
       ttsEnded: false,
-      fallbackUrl: null,
+      voiceFailed: false,
       result: null,
       error: null,
       startedAt: Date.now(),
@@ -491,9 +537,9 @@ class LiveVoiceConnection {
       });
       tts.on('error', (err: Error) => {
         if (!live()) return;
-        console.warn(`[voice] Gradium TTS failed, falling back to Gemini TTS: ${err.message}`);
+        console.warn(`[voice] Gradium TTS failed for ${spec.npcId}, falling back to text: ${err.message}`);
         spec.tts = null;
-        if (spec.replyText) void this.geminiTtsFallback(turn, spec, spec.replyText);
+        this.voiceFailed(turn, spec);
       });
     }
 
@@ -509,7 +555,7 @@ class LiveVoiceConnection {
         spec.replyAt = Date.now();
         if (spec.committed) this.send({ type: 'reply_text', turnId: turn.id, npcId: spec.npcId, text: reply });
         if (spec.tts) spec.tts.speak(reply);
-        else if (!turn.muted) void this.geminiTtsFallback(turn, spec, reply);
+        else if (!turn.muted) this.voiceFailed(turn, spec);
       },
     })
       .then((result) => {
@@ -531,22 +577,15 @@ class LiveVoiceConnection {
     return spec;
   }
 
-  private async geminiTtsFallback(turn: Turn, spec: Speculation, text: string) {
-    try {
-      const url = await synthesizeWithGemini(text, spec.npcId);
-      if (turn.speculation !== spec || spec.abort.signal.aborted) return;
-      spec.fallbackUrl = url;
-      spec.ttsEnded = true;
-      if (spec.committed) {
-        this.send({ type: 'tts_fallback', turnId: turn.id, audioDataUrl: url });
-        this.maybeFinish(turn, spec);
-      }
-    } catch {
-      spec.ttsEnded = true;
-      if (spec.committed) {
-        this.send({ type: 'tts_end', turnId: turn.id });
-        this.maybeFinish(turn, spec);
-      }
+  /** Gradium could not voice this reply: tell the client to show it as text. */
+  private voiceFailed(turn: Turn, spec: Speculation) {
+    if (spec.voiceFailed) return;
+    spec.voiceFailed = true;
+    spec.ttsEnded = true;
+    spec.bufferedAudio = [];
+    if (spec.committed) {
+      this.send({ type: 'tts_failed', turnId: turn.id, npcId: spec.npcId, text: spec.replyText });
+      this.maybeFinish(turn, spec);
     }
   }
 
@@ -572,7 +611,7 @@ class LiveVoiceConnection {
 
   /** Turn is fully done once both the state result and the audio are out. */
   private maybeFinish(turn: Turn, spec: Speculation) {
-    const audioDone = turn.muted || spec.ttsEnded || (!spec.tts && !spec.fallbackUrl && spec.replyText === null);
+    const audioDone = turn.muted || spec.ttsEnded || (!spec.tts && spec.replyText === null);
     if (!spec.result || !audioDone) return;
     const commitAt = turn.commitAt ?? spec.startedAt;
     const metrics = {
@@ -587,6 +626,23 @@ class LiveVoiceConnection {
       pauseToCommitMs: turn.softAt ? Math.max(0, commitAt - turn.softAt) : null,
     };
     this.send(metrics);
+    recordVoiceTurn({
+      sessionId: this.sessionId,
+      turnId: turn.id,
+      npcId: spec.npcId,
+      model: CHARACTER_MODEL,
+      overseerModel: OVERSEER_MODEL,
+      overseerCalls: turn.overseerCalls,
+      speculativeHeadStartMs: metrics.speculativeHeadStartMs,
+      commitToReplyTextMs: metrics.commitToReplyTextMs,
+      commitToFirstAudioMs: metrics.commitToFirstAudioMs,
+      pauseToCommitMs: metrics.pauseToCommitMs,
+      transcript: spec.transcript,
+      replyText: spec.replyText ?? '',
+      voiceFailed: spec.voiceFailed,
+      muted: turn.muted,
+      micBytes: turn.pcmBytes,
+    });
     console.log(
       `[voice] turn ${turn.id} → ${spec.npcId}: pause→commit ${metrics.pauseToCommitMs ?? '-'}ms, ` +
         `commit→first audio ${metrics.commitToFirstAudioMs ?? '-'}ms, head start ${metrics.speculativeHeadStartMs}ms, ` +
@@ -655,13 +711,15 @@ class LiveVoiceConnection {
     if (spec.replyText) this.send({ type: 'reply_text', turnId: turn.id, npcId: spec.npcId, text: spec.replyText });
     for (const chunk of spec.bufferedAudio) this.sendAudio(turn.id, chunk);
     spec.bufferedAudio = [];
-    if (spec.fallbackUrl) this.send({ type: 'tts_fallback', turnId: turn.id, audioDataUrl: spec.fallbackUrl });
+    if (spec.voiceFailed && !turn.muted) {
+      this.send({ type: 'tts_failed', turnId: turn.id, npcId: spec.npcId, text: spec.replyText });
+    }
     if (spec.error) {
       this.send({ type: 'error', turnId: turn.id, stage: 'reply', message: spec.error });
       this.endTurn();
       return;
     }
-    if (spec.ttsEnded && !turn.muted) this.send({ type: 'tts_end', turnId: turn.id });
+    if (spec.ttsEnded && !spec.voiceFailed && !turn.muted) this.send({ type: 'tts_end', turnId: turn.id });
     if (spec.result) {
       this.deliverResult(turn, spec);
       return;
@@ -672,7 +730,7 @@ class LiveVoiceConnection {
       const committedSpec = spec;
       setTimeout(() => {
         if (turn.closed || turn.speculation !== committedSpec) return;
-        if (committedSpec.firstAudioAt !== null || committedSpec.fallbackUrl) return;
+        if (committedSpec.firstAudioAt !== null || committedSpec.voiceFailed) return;
         const lines = FILLER_LINES[committedSpec.npcId];
         const pcm = fillerCache.get(`${committedSpec.npcId}:${turn.fillerIndex % lines.length}`);
         if (pcm) this.sendAudio(turn.id, pcm);
@@ -699,24 +757,25 @@ class LiveVoiceConnection {
 
   // ------------------------------------------------------- one-off speech
   private speakLine(id: number, npcId: NpcId, text: string) {
-    if (!VALID_NPCS.includes(npcId) || !text.trim()) return;
+    if (!isNpcId(npcId) || !text.trim()) return;
     this.speakJob?.tts.cancel();
+    this.speakJob = null;
     const clean = text.trim().slice(0, 600);
-    const fallback = async () => {
-      try {
-        const url = await synthesizeWithGemini(clean, npcId);
-        if (this.speakJob?.id === id || this.speakJob === null) {
-          this.send({ type: 'tts_fallback', turnId: id, audioDataUrl: url });
-        }
-      } catch {
-        this.send({ type: 'tts_end', turnId: id });
-      }
+    const failed = (reason: string) => {
+      console.warn(`[voice] Gradium could not speak ${npcId}'s line, falling back to text: ${reason}`);
+      this.send({ type: 'tts_failed', turnId: id, npcId, text: clean });
     };
     if (!process.env.GRADIUM_API_KEY) {
-      void fallback();
+      failed('GRADIUM_API_KEY is not configured');
       return;
     }
-    const tts = new GradiumTtsStream(npcId);
+    let tts: GradiumTtsStream;
+    try {
+      tts = new GradiumTtsStream(npcId);
+    } catch (err) {
+      failed(err instanceof Error ? err.message : 'connect failed');
+      return;
+    }
     this.speakJob = { id, tts };
     this.send({ type: 'tts_start', turnId: id, sampleRate: TTS_SAMPLE_RATE });
     tts.on('audio', (chunk: Buffer) => this.sendAudio(id, chunk));
@@ -724,9 +783,9 @@ class LiveVoiceConnection {
       this.send({ type: 'tts_end', turnId: id });
       if (this.speakJob?.tts === tts) this.speakJob = null;
     });
-    tts.on('error', () => {
+    tts.on('error', (err: Error) => {
       if (this.speakJob?.tts === tts) this.speakJob = null;
-      void fallback();
+      failed(err.message);
     });
     tts.speak(clean);
   }
@@ -742,7 +801,7 @@ export function attachLiveVoice(server: Server): void {
     const pathname = (req.url || '').split('?')[0];
     if (pathname !== LIVE_VOICE_PATH) return; // leave other upgrades (e.g. Vite HMR) alone
     wss.handleUpgrade(req, socket, head, (ws) => {
-      new LiveVoiceConnection(ws);
+      new LiveVoiceConnection(ws, req);
     });
   });
 }

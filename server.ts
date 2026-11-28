@@ -9,19 +9,55 @@ import { generateHeistVisual } from './server/visuals.js';
 import { ensureWorld, WORLD_DIR } from './server/art/worldBuilder.js';
 import { F13Error } from './server/art/f13Client.js';
 import { attachLiveVoice } from './server/voice/liveSession.js';
-import { NpcId, RoomId } from './src/types/game.js';
+import { RoomId } from './src/types/game.js';
+import { isNpcId } from './src/data/characters.js';
+import {
+  flushEventsOnShutdown,
+  initEventStore,
+  isEventStoreEnabled,
+  recordEvent,
+} from './server/events/eventStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const VALID_NPCS: NpcId[] = ['barney', 'chloe', 'milo', 'aura'];
 const VALID_ROOMS: RoomId[] = ['lobby', 'breakroom', 'vp_office', 'server_closet', 'antechamber', 'vault'];
 
 async function startServer() {
+  void initEventStore();
+  flushEventsOnShutdown();
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: '8mb' }));
+
+  // Event store: every /api call (request body, response body, status, latency).
+  app.use('/api', (req, res, next) => {
+    const started = Date.now();
+    let responseBody: unknown;
+    const json = res.json.bind(res);
+    res.json = (body: unknown) => {
+      responseBody = body;
+      return json(body);
+    };
+    res.on('finish', () => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      recordEvent({
+        type: `http.${req.method.toLowerCase()} ${req.path}`,
+        source: 'http',
+        direction: 'in',
+        npcId: typeof body.targetNpcId === 'string' ? body.targetNpcId : typeof body.npcId === 'string' ? body.npcId : null,
+        ok: res.statusCode < 400,
+        durationMs: Date.now() - started,
+        error:
+          res.statusCode >= 400 && responseBody && typeof (responseBody as { error?: unknown }).error === 'string'
+            ? (responseBody as { error: string }).error
+            : null,
+        payload: { status: res.statusCode, request: req.body, response: responseBody },
+      });
+    });
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -29,6 +65,7 @@ async function startServer() {
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       gradiumConfigured: Boolean(process.env.GRADIUM_API_KEY),
       f13Configured: Boolean(process.env.F13_API_KEY),
+      eventStoreEnabled: isEventStoreEnabled(),
     });
   });
 
@@ -51,7 +88,7 @@ async function startServer() {
   app.post('/api/voice/speak', async (req, res) => {
     try {
       const { text, npcId } = req.body ?? {};
-      if (typeof text !== 'string' || !text.trim() || !VALID_NPCS.includes(npcId)) {
+      if (typeof text !== 'string' || !text.trim() || !isNpcId(npcId)) {
         res.status(400).json({ error: 'Valid text and npcId are required.' });
         return;
       }
@@ -59,8 +96,9 @@ async function startServer() {
       const result = await synthesizeNpcVoice(text.trim().slice(0, 600), npcId);
       res.json(result);
     } catch (error) {
+      // Gradium only: the client falls back to showing the line as text
       const message = error instanceof Error ? error.message : 'Voice synthesis failed.';
-      res.status(500).json({ error: message });
+      res.status(503).json({ error: message, fallback: 'text' });
     }
   });
 
@@ -70,7 +108,7 @@ async function startServer() {
       if (
         !worldState ||
         !npcs ||
-        !VALID_NPCS.includes(targetNpcId) ||
+        !isNpcId(targetNpcId) ||
         typeof playerMessage !== 'string' ||
         !playerMessage.trim()
       ) {
@@ -105,7 +143,7 @@ async function startServer() {
         brief: prompt.trim().slice(0, 500),
         title: typeof title === 'string' && title.trim() ? title.trim().slice(0, 80) : 'Live Scene',
         roomId: VALID_ROOMS.includes(roomId) ? roomId : 'lobby',
-        focusNpcId: VALID_NPCS.includes(npcId) ? npcId : null,
+        focusNpcId: isNpcId(npcId) ? npcId : null,
       });
 
       res.json(result);
@@ -140,6 +178,7 @@ async function startServer() {
 
   const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`VaultBreach game server running on http://localhost:${PORT}`);
+    recordEvent({ type: 'server.start', source: 'server', payload: { port: PORT, nodeEnv: process.env.NODE_ENV ?? null } });
   });
   attachLiveVoice(httpServer);
 

@@ -30,7 +30,7 @@ export function wrapPcmAsWav(pcmBuffer: Buffer, sampleRate: number): Buffer {
 
 async function transcribeWithGradiumAsr(pcmBuffer: Buffer, apiKey: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket('wss://api.gradium.ai/api/speech/asr', {
+    const ws = new WebSocket(`${process.env.GRADIUM_WS_BASE || 'wss://api.gradium.ai/api/speech'}/asr`, {
       headers: { 'x-api-key': apiKey },
     });
 
@@ -105,7 +105,7 @@ async function synthesizeWithGradiumTts(
   const voice = NPC_VOICES[npcId];
 
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket('wss://api.gradium.ai/api/speech/tts', {
+    const ws = new WebSocket(`${process.env.GRADIUM_WS_BASE || 'wss://api.gradium.ai/api/speech'}/tts`, {
       headers: { 'x-api-key': apiKey },
     });
 
@@ -215,85 +215,19 @@ export async function transcribeWithGemini(pcmBuffer: Buffer): Promise<string> {
   return (response.text || '').trim();
 }
 
-const GEMINI_VOICE_PERSONAS: Record<
-  NpcId,
-  { voiceName: 'Puck' | 'Charon' | 'Kore' | 'Fenrir' | 'Zephyr'; style: string }
-> = {
-  barney: {
-    voiceName: 'Fenrir',
-    style: 'Jovial, booming, goofy security guard obsessed with bread',
-  },
-  chloe: {
-    voiceName: 'Kore',
-    style: 'Snappy, smug Silicon Valley tech executive',
-  },
-  milo: {
-    voiceName: 'Puck',
-    style: 'Sarcastic, overcaffeinated young sysadmin',
-  },
-  aura: {
-    voiceName: 'Zephyr',
-    style: 'Overly polite, passive-aggressive robotic corporate AI',
-  },
-};
-
+/**
+ * Character speech is Gradium only. If Gradium is unavailable this throws and
+ * the client shows the line as text instead (no other TTS engine).
+ */
 export async function synthesizeNpcVoice(
   text: string,
   npcId: NpcId
-): Promise<{ audioDataUrl: string; engine: 'gradium' | 'gemini-tts' }> {
+): Promise<{ audioDataUrl: string; engine: 'gradium' }> {
   const gradiumKey = process.env.GRADIUM_API_KEY;
-  if (gradiumKey) {
-    try {
-      const wavBuffer = await synthesizeWithGradiumTts(text, npcId, gradiumKey);
-      return {
-        audioDataUrl: `data:audio/wav;base64,${wavBuffer.toString('base64')}`,
-        engine: 'gradium',
-      };
-    } catch {
-      // Fall through to Gemini TTS
-    }
-  }
-
-  return { audioDataUrl: await synthesizeWithGemini(text, npcId), engine: 'gemini-tts' };
-}
-
-/** Gemini TTS fallback; returns a playable data URL. */
-export async function synthesizeWithGemini(text: string, npcId: NpcId): Promise<string> {
-  const ai = getGeminiClient();
-  const persona = GEMINI_VOICE_PERSONAS[npcId];
-  const response = await ai.models.generateContent({
-    model: 'gemini-3.8-flash-lite-tts',
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          {
-            text,
-            speechMetadata: {
-              style: persona.style,
-            },
-          },
-        ],
-      },
-    ],
-    config: {
-      responseModalities: ['AUDIO'],
-      speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: { voiceName: persona.voiceName },
-        },
-      },
-    },
-  });
-
-  const inline = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-  if (!inline?.data) {
-    throw new Error('Speech synthesis produced no audio.');
-  }
-  const mime = (inline.mimeType || '').toLowerCase();
-  if (mime.includes('wav')) return `data:audio/wav;base64,${inline.data}`;
-  // Gemini TTS usually returns raw L16 PCM ("audio/L16;codec=pcm;rate=24000"): wrap it.
-  const rate = Number(/rate=(\d+)/.exec(mime)?.[1]) || 24000;
-  const wav = wrapPcmAsWav(Buffer.from(inline.data, 'base64'), rate);
-  return `data:audio/wav;base64,${wav.toString('base64')}`;
+  if (!gradiumKey) throw new Error('GRADIUM_API_KEY is not configured on the server.');
+  const wavBuffer = await synthesizeWithGradiumTts(text, npcId, gradiumKey);
+  return {
+    audioDataUrl: `data:audio/wav;base64,${wavBuffer.toString('base64')}`,
+    engine: 'gradium',
+  };
 }

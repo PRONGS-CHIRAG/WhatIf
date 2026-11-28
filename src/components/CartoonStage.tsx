@@ -9,6 +9,8 @@ import {
   Film,
   Lock,
   LockOpen,
+  Phone,
+  Scale,
   Sparkles,
   Volume2,
   Zap,
@@ -34,6 +36,10 @@ interface CartoonStageProps {
   activeFlags: string[];
   activeEffect: PropEffect | null;
   speakingNpcId: NpcId | null;
+  /** audio off: every line is shown as text */
+  muted: boolean;
+  /** live reply whose Gradium voice failed before the turn's result landed */
+  fallbackPreview: { npcId: NpcId; text: string } | null;
   latestScene: StoryboardFrame;
   totalFrames: number;
   isGeneratingVisual: boolean;
@@ -52,6 +58,8 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
   activeFlags,
   activeEffect,
   speakingNpcId,
+  muted,
+  fallbackPreview,
   latestScene,
   totalFrames,
   isGeneratingVisual,
@@ -63,6 +71,8 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
 }) => {
   const [backdropFailed, setBackdropFailed] = useState<Record<string, boolean>>({});
   const [artFailed, setArtFailed] = useState<Record<string, boolean>>({});
+  /** lines the player asked to read even though they were spoken */
+  const [revealedLines, setRevealedLines] = useState<Record<string, boolean>>({});
   const palettes = useRoomPalettes();
   const currentRoom = rooms[playerRoomId];
   const allRooms = Object.values(rooms);
@@ -74,6 +84,19 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
       .slice()
       .reverse()
       .find((m) => m.sender === 'npc') || focusedNpc.dialogueHistory[0];
+  const preview = fallbackPreview && fallbackPreview.npcId === focusedNpc.id ? fallbackPreview.text : null;
+  // Voice first: a reply is text only when Gradium could not voice it (or audio is off)
+  const voiceFailed = Boolean(preview) || latestBubble?.voice === 'failed';
+  const showText =
+    muted || voiceFailed || latestBubble?.voice !== 'spoken' || Boolean(revealedLines[latestBubble?.id ?? '']);
+  const bubbleText = preview ?? latestBubble?.text;
+  const isFocusedSpeaking = speakingNpcId === focusedNpc.id;
+  const whereLabel =
+    focusedNpc.currentRoomId === null
+      ? `On the phone · ${focusedNpc.offsiteLocation ?? 'off-site'}`
+      : focusedNpc.currentRoomId === playerRoomId
+        ? 'Standing in front of you'
+        : `Over Intercom (${rooms[focusedNpc.currentRoomId].shortLabel})`;
 
   const availableProps = currentRoom.props.filter((prop) => {
     if (prop.consumedFlag && activeFlags.includes(prop.consumedFlag)) return false;
@@ -155,34 +178,34 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
               {activeEffect === 'foam_eruption' && (
                 <div className="comic-card rounded-2xl bg-[#FFFDF5] px-6 py-4 text-center text-slate-950">
                   <p className="font-display text-2xl font-extrabold text-amber-600">
-                    PSSSSSHHH!! 900 PSI OAT-MILK FOAM!
+                    V-LAN FLOODED! CONTROLLER HEARTBEAT LOST
                   </p>
                   <p className="text-xs font-semibold text-slate-700">
-                    The breakroom is drowning in cappuccino foam!
+                    The smart espresso machine just took the vault network down with it.
                   </p>
                 </div>
               )}
               {activeEffect === 'loot_shower' && (
                 <div className="comic-card rounded-2xl bg-amber-400 px-6 py-4 text-center text-slate-950">
                   <p className="font-display text-2xl font-extrabold">
-                    CHA-CHING!! GOLD &amp; COLD WALLETS SECURED!
+                    GOLD &amp; HARDWARE WALLETS SECURED
                   </p>
                 </div>
               )}
               {activeEffect === 'spark' && (
                 <div className="comic-card rounded-2xl bg-emerald-400 px-5 py-3 text-center text-slate-950">
-                  <p className="font-display text-xl font-extrabold">ZAP! SECURITY BYPASSED!</p>
+                  <p className="font-display text-xl font-extrabold">ACCESS GAINED</p>
                 </div>
               )}
               {activeEffect === 'alarm_flash' && (
                 <div className="comic-card rounded-2xl bg-rose-500 px-5 py-3 text-center text-white">
-                  <p className="font-display text-xl font-extrabold">BWOOP! DRAMA ALERT!</p>
+                  <p className="font-display text-xl font-extrabold">ALERT! SOMEONE NOTICED.</p>
                 </div>
               )}
               {activeEffect === 'confetti' && (
                 <div className="comic-card rounded-2xl bg-[#FFFDF5] px-5 py-3 text-center text-slate-950">
                   <p className="font-display text-xl font-extrabold text-amber-600">
-                    SMOOTH MOVE!
+                    SMOOTH MOVE
                   </p>
                 </div>
               )}
@@ -299,7 +322,10 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
               ? 'animate-cartoon-panic'
               : 'animate-cartoon-bob';
 
-          const leftPos = npcsInRoom.length > 1 ? 30 + idx * 34 : npc.stagePosition.x;
+          // spread evenly so a crowded room never pushes anyone off-stage
+          const leftPos =
+            npcsInRoom.length > 1 ? 22 + (idx * 56) / (npcsInRoom.length - 1) : npc.stagePosition.x;
+          const compact = npcsInRoom.length > 2;
 
           return (
             <motion.div
@@ -325,7 +351,9 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
                 </span>
 
                 {/* F13 character cutout (ink-sticker finish), spotlit when selected */}
-                <div className="relative h-60 w-72 transition-transform group-hover:scale-105">
+                <div
+                  className={`relative ${compact ? 'h-48 w-56' : 'h-60 w-72'} transition-transform group-hover:scale-105`}
+                >
                   {isSelected && (
                     <span
                       className="absolute inset-x-10 bottom-0 h-12 rounded-[50%] bg-amber-300/60 blur-lg"
@@ -413,7 +441,7 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
                   </span>
                   {occupants.length > 0 && (
                     <span className="truncate text-[7px] text-amber-300">
-                      {occupants.map((o) => o.shortName[0]).join(', ')}
+                      {occupants.map((o) => o.shortName.slice(0, 2)).join(', ')}
                     </span>
                   )}
                 </button>
@@ -432,19 +460,44 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
                 {focusedNpc.name}
               </span>
               <span aria-hidden="true">·</span>
-              <span>
-                {focusedNpc.currentRoomId === playerRoomId
-                  ? 'Standing in front of you'
-                  : `Over Intercom (${rooms[focusedNpc.currentRoomId].shortLabel})`}
+              <span className="inline-flex items-center gap-1">
+                {focusedNpc.currentRoomId === null && <Phone className="h-3 w-3" aria-hidden="true" />}
+                {whereLabel}
               </span>
+              {voiceFailed && !muted && (
+                <span className="rounded-md bg-amber-200 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                  Voice unavailable · text fallback
+                </span>
+              )}
             </div>
-            <p className="text-sm font-semibold leading-snug text-slate-900">
-              “{latestBubble?.text}”
-            </p>
-            {latestBubble?.innerThought && (
+            {showText ? (
+              <p className="text-sm font-semibold leading-snug text-slate-900">“{bubbleText}”</p>
+            ) : (
+              <p className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <Volume2
+                  className={`h-4 w-4 shrink-0 ${isFocusedSpeaking ? 'animate-pulse text-emerald-600' : 'text-slate-500'}`}
+                  aria-hidden="true"
+                />
+                <span>{isFocusedSpeaking ? `${focusedNpc.shortName} is speaking…` : `${focusedNpc.shortName} answered aloud.`}</span>
+                <button
+                  type="button"
+                  onClick={() => latestBubble && setRevealedLines((prev) => ({ ...prev, [latestBubble.id]: true }))}
+                  className="text-xs font-bold text-amber-700 underline underline-offset-2 hover:text-amber-900"
+                >
+                  Show text
+                </button>
+              </p>
+            )}
+            {latestBubble?.innerThought && !preview && (
               <p className="mt-1.5 flex items-center gap-1.5 text-xs italic text-slate-600">
                 <Eye className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
                 <span>Inner Thought: {latestBubble.innerThought}</span>
+              </p>
+            )}
+            {latestBubble?.rationale && !preview && (
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                <Scale className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                <span>Decision: {latestBubble.rationale}</span>
               </p>
             )}
           </div>

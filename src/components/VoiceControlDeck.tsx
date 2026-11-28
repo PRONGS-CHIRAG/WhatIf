@@ -1,5 +1,5 @@
-import React from 'react';
-import { KeyRound, Radio, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { KeyRound, Phone, Radio, Zap } from 'lucide-react';
 import { NpcId, NpcState, RoomId, WorldState } from '../types/game';
 import type { TurnLatency, VoicePhase } from '../hooks/useLiveVoice';
 import { VoiceCube } from './VoiceCube';
@@ -39,6 +39,8 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
   const npcList = Object.values(npcs);
   const targetNpc = npcs[selectedNpcId];
   const isInSameRoom = targetNpc.currentRoomId === playerRoomId;
+  const isOnPhone = targetNpc.currentRoomId === null;
+  const [portraitFailed, setPortraitFailed] = useState<Record<string, boolean>>({});
 
   const speakerName = speakingNpcId ? npcs[speakingNpcId].shortName : targetNpc.shortName;
   const cubeLabel =
@@ -83,7 +85,7 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
         ? 'Just speak — it sends when you stop.'
         : lastTranscript
           ? `You said: “${lastTranscript}”`
-          : 'No typing needed—bluff, bribe, gossip, or speak voice exploits aloud!';
+          : 'No typing needed. Talk, listen, and notice what each person believes.';
 
   return (
     <section className="comic-card flex flex-col gap-4 rounded-2xl bg-[#1E2742] p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -95,7 +97,7 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
             <span>Talk Target [Tab]</span>
           </span>
           <span className="text-[11px] text-slate-400">
-            {isInSameRoom ? 'Face-to-Face' : 'Intercom Link'}
+            {isOnPhone ? 'Phone Call' : isInSameRoom ? 'Face-to-Face' : 'Intercom Link'}
           </span>
         </div>
 
@@ -103,6 +105,7 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
           {npcList.map((candidate) => {
             const active = candidate.id === selectedNpcId;
             const here = candidate.currentRoomId === playerRoomId;
+            const offsite = candidate.currentRoomId === null;
             return (
               <button
                 key={candidate.id}
@@ -114,11 +117,21 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
                     : 'bg-[#161D31] text-slate-200 hover:bg-[#232E4D]'
                 }`}
               >
-                <img
-                  src={candidate.portraitUrl}
-                  alt={candidate.name}
-                  className="h-9 w-9 rounded-lg border-2 border-slate-950 bg-[#2B3A67] object-cover object-top"
-                />
+                {portraitFailed[candidate.id] ? (
+                  <span
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-slate-950 bg-[#2B3A67] font-display text-xs font-extrabold text-amber-200"
+                    aria-hidden="true"
+                  >
+                    {candidate.shortName.slice(0, 2)}
+                  </span>
+                ) : (
+                  <img
+                    src={candidate.portraitUrl}
+                    alt={candidate.name}
+                    onError={() => setPortraitFailed((prev) => ({ ...prev, [candidate.id]: true }))}
+                    className="h-9 w-9 rounded-lg border-2 border-slate-950 bg-[#2B3A67] object-cover object-top"
+                  />
+                )}
                 <span className="mt-1 w-full truncate text-[11px] font-extrabold">
                   {candidate.shortName}
                 </span>
@@ -127,7 +140,16 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
                     active ? 'text-slate-900' : here ? 'text-emerald-400' : 'text-slate-400'
                   }`}
                 >
-                  {here ? 'In Room' : candidate.currentRoomId.replace('_', ' ')}
+                  {offsite ? (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Phone className="h-2.5 w-2.5" aria-hidden="true" />
+                      Phone
+                    </span>
+                  ) : here ? (
+                    'In Room'
+                  ) : (
+                    candidate.currentRoomId?.replace('_', ' ')
+                  )}
                 </span>
               </button>
             );
@@ -168,8 +190,8 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
         </div>
         {worldState.discoveredClues.length === 0 ? (
           <p className="text-xs leading-relaxed text-slate-300">
-            Poke room props <span className="font-mono-tabular text-amber-300">[1–4]</span> or
-            sweet-talk staff to uncover secret voice passphrases.
+            Use room props <span className="font-mono-tabular text-amber-300">[1–4]</span> or
+            talk to staff and family to uncover what they know.
           </p>
         ) : (
           <ul className="max-h-20 space-y-1 overflow-y-auto pr-1 text-[11px] font-medium text-emerald-300">

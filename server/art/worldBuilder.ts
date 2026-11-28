@@ -83,8 +83,8 @@ export function worldAssetSpecs(): AssetSpec[] {
     kind: 'scene',
     label: 'Opening storyboard panel',
     purpose:
-      "Subject of the first storyboard panel. Barney is composited beside it as his own cutout, so the subject is the lobby's star prop: his prized sourdough loaf on the security podium.",
-    castIds: ['barney'],
+      "Subject of the first storyboard panel. Jamie is composited beside it as his own cutout, so the subject is the lobby's star prop: the front desk with its unlocked visitor tablet.",
+    castIds: ['jamie'],
     draft: (b) => b.openingScene.prompt,
     setDraft: (b, p) => {
       b.openingScene.prompt = p;
@@ -216,6 +216,12 @@ async function buildWorld(opts: BuildOptions): Promise<WorldManifest> {
 
   const notes = opts.notes ?? {};
   const todo = worldAssetSpecs().filter((spec) => {
+    try {
+      spec.draft(bible);
+    } catch {
+      log(`skipping ${spec.id}: the world bible has no prompt for it yet`);
+      return false;
+    }
     if (notes[spec.id]) return true;
     if (opts.only?.length && !opts.only.includes(spec.id)) return false;
     if (force) return true;

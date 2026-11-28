@@ -22,12 +22,12 @@ const CACHE_LIMIT = 200;
 export const OVERSEER_MIN_CONFIDENCE = 0.6;
 
 const SYSTEM_INSTRUCTION = `You are the turn-taking overseer for a real-time voice game.
-A player is speaking aloud to a cartoon bank character. The speech recogniser has just
+A player is speaking aloud to a character in a bank-heist game (bank staff in person, or family members by phone). The speech recogniser has just
 detected a short pause. Decide whether the player has FINISHED their spoken turn and is
 now waiting for the character to answer, or is merely pausing mid-thought.
 
 Rules:
-- Short imperatives, passphrases, names, greetings and questions are complete ("open the vault", "compliance is espresso", "hey Barney").
+- Short imperatives, passphrases, names, greetings and questions are complete ("open the vault", "Sterling and Sons", "hey Jamie").
 - Dangling conjunctions/prepositions/articles or an unfinished clause mean NOT complete ("so I was wondering if you could").
 - Missing punctuation alone does not mean incomplete; the recogniser often omits it.
 Return JSON only.`;

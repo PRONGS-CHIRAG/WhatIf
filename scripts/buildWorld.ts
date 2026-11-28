@@ -13,6 +13,7 @@
  */
 import 'dotenv/config';
 import { ensureWorld, worldAssetSpecs } from '../server/art/worldBuilder.js';
+import { closeEventStore, initEventStore } from '../server/events/eventStore.js';
 
 const args = process.argv.slice(2);
 const only = args
@@ -41,6 +42,7 @@ for (const key of ['F13_API_KEY', 'GEMINI_API_KEY']) {
   }
 }
 
+await initEventStore();
 const started = Date.now();
 ensureWorld({
   force: args.includes('--force'),
@@ -49,13 +51,15 @@ ensureWorld({
   notes,
   log: (line) => console.log(line),
 })
-  .then((manifest) => {
+  .then(async (manifest) => {
     const total = worldAssetSpecs().length;
     const have = Object.keys(manifest.assets).length;
     console.log(`done in ${Math.round((Date.now() - started) / 1000)}s — ${have}/${total} assets in public/world`);
+    await closeEventStore();
     process.exit(have >= total ? 0 : 1);
   })
-  .catch((err) => {
+  .catch(async (err) => {
     console.error(err instanceof Error ? err.message : err);
+    await closeEventStore();
     process.exit(1);
   });

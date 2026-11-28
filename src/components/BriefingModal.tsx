@@ -33,7 +33,7 @@ export const BriefingModal: React.FC<BriefingModalProps> = ({
                 VaultBreach: Voice Heist Caper
               </h2>
               <p className="text-xs text-slate-300">
-                No typing · Gradium real-time voice · Gemini 4 Neon agents · F13 live gags
+                No typing · Gradium real-time voice · 8 autonomous characters · F13 live scenes
               </p>
             </div>
           </div>
@@ -56,21 +56,22 @@ export const BriefingModal: React.FC<BriefingModalProps> = ({
             <div className="flex items-start gap-2.5">
               <Mic className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
               <p>
-                <strong>Voice-Only Gameplay:</strong> Press <strong>Space</strong> or tap the Mic
-                button to bluff guards, spread rumors, or speak voice exploits straight to A.U.R.A.
+                <strong>Voice-Only Gameplay:</strong> Press <strong>Space</strong> or tap the cube to
+                talk. Five bank staff and three family members (by phone) all answer in their own
+                voice, and each one thinks differently.
               </p>
             </div>
             <div className="flex items-start gap-2.5">
               <Keyboard className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
               <p>
                 <strong>Desktop Controls:</strong> <strong>A / D</strong> or Arrows walk rooms ·{' '}
-                <strong>1–4</strong> poke room props · <strong>Tab</strong> switches NPC ·{' '}
+                <strong>1–4</strong> use room props · <strong>Tab</strong> switches who you talk to ·{' '}
                 <strong>M</strong> mutes audio.
               </p>
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {STORY_STARTERS.map((starter) => (
               <div
                 key={starter.id}

@@ -119,15 +119,16 @@ async function runScenario(name: string, segments: Buffer[], npcId: NpcId, expec
 async function main() {
   console.log('Synthesising test speech with Gradium...');
   // sequential: the Gradium plan allows only a couple of concurrent sessions
-  const a = await synth('barney', 'So I was wondering if you could');
-  const b = await synth('barney', 'tell me where Chloe keeps her keycard.');
-  const c = await synth('barney', 'Hey Barney, I love your sourdough!');
+  // the "player" lines are synthesised with Jamie's voice; any voice works
+  const a = await synth('jamie', 'So I was wondering if you could');
+  const b = await synth('jamie', 'tell me where Richard keeps his keycard.');
+  const c = await synth('jamie', 'Hey Jamie, I love your team scarf!');
   await new Promise((r) => setTimeout(r, 1000));
 
-  const r1 = await runScenario('Scenario A — single complete sentence', [c], 'barney', 0);
+  const r1 = await runScenario('Scenario A — single complete sentence', [c], 'jamie', 0);
   // 1.3 s pause in the middle of the sentence must NOT end the turn
   const pauseStart = 300 + (a.length / 2 / 24000) * 1000;
-  const r2 = await runScenario('Scenario B — mid-sentence pause (1.3 s)', [a, silence(1300), b], 'chloe', pauseStart + 1300);
+  const r2 = await runScenario('Scenario B — mid-sentence pause (1.3 s)', [a, silence(1300), b], 'richard', pauseStart + 1300);
   const passed = r1.ok && r2.ok && /key ?card/i.test(r2.transcript);
   console.log(passed ? '\nPASS' : '\nFAIL');
   process.exit(passed ? 0 : 1);

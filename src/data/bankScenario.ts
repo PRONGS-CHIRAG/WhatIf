@@ -1,3 +1,4 @@
+import { CHARACTER_PROFILES, NPC_IDS } from './characters';
 import {
   EndingDefinition,
   EndingId,
@@ -13,6 +14,10 @@ import {
 /**
  * All world art is drawn by F13 from prompts written by the master art
  * director and approved by the prompt reviewer (npm run world:build).
+ *
+ * Room, prop and ending IDs are kept from the first cast so existing art and
+ * saved endings carry over; their text is re-themed for the BBH cast.
+ * Everything here is fictional and sandboxed: no real banking systems.
  */
 export const worldArt = (id: string) => `/world/${id}.svg`;
 export const propArt = (propId: string) => worldArt(`prop-${propId}`);
@@ -22,12 +27,12 @@ export const GAME_ICON_IMAGE = worldArt('key-art');
 export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
   lobby: {
     id: 'lobby',
-    name: 'Grand Atrium Lobby',
+    name: 'Meridian Trust Lobby',
     shortLabel: 'Lobby',
     backdropUrl: worldArt('room-lobby'),
     securityLevel: 'PUBLIC',
     description:
-      'Marble pillars, velvet ropes, and Barney’s prized grumpy sourdough loaf sitting right on the security podium.',
+      'Marble pillars, velvet ropes and a front desk where Jamie greets visitors, with an unlocked visitor tablet beside him.',
     cameraActive: true,
     locked: false,
     unlockHint: 'Open to visitors.',
@@ -36,8 +41,8 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
       {
         id: 'inspect_visitor_log',
         hotkey: '1',
-        label: 'Peek Visitor iPad',
-        comedyTooltip: 'Check the unlocked tablet beside Barney’s sourdough.',
+        label: 'Peek at Visitor Tablet',
+        comedyTooltip: 'Jamie left the front-desk tablet unlocked. Today’s staff schedule is on screen.',
         position: { x: 24, y: 66 },
         consumedFlag: 'clue_visitor_log_peeked',
         effect: 'spark',
@@ -45,10 +50,10 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
       {
         id: 'squeeze_sourdough',
         hotkey: '2',
-        label: 'Compliment Sourdough',
-        comedyTooltip: 'Give the crusty loaf an exaggerated chef’s kiss.',
+        label: 'Spot Jamie’s Team Scarf',
+        comedyTooltip: 'A football scarf is draped over the desk. A perfect conversation opener with Jamie.',
         position: { x: 52, y: 62 },
-        consumedFlag: 'sourdough_praised',
+        consumedFlag: 'jamie_scarf_noticed',
         effect: 'confetti',
       },
     ],
@@ -56,31 +61,32 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
   },
   breakroom: {
     id: 'breakroom',
-    name: 'Artisanal Breakroom',
+    name: 'Staff Breakroom',
     shortLabel: 'Breakroom',
     backdropUrl: worldArt('room-breakroom'),
     securityLevel: 'STAFF',
     description:
-      'Home to a $19,000 Wi-Fi-enabled smart espresso machine wired directly into A.U.R.A.’s vault subnet.',
+      'Sarah’s tea mug, the inspection register, and a Wi-Fi smart espresso machine that Alex swears is on the wrong network.',
     cameraActive: false,
     locked: false,
-    unlockHint: 'Slip through the swinging staff door behind the atrium.',
+    unlockHint: 'Slip through the staff door behind the lobby.',
     adjacentRooms: ['lobby', 'server_closet'],
     props: [
       {
         id: 'sabotage_espresso',
         hotkey: '1',
-        label: 'Yank Espresso Valve',
-        comedyTooltip: 'Overload oat-milk pressure to 900 PSI and flood the sensors!',
+        label: 'Flood the Espresso Machine',
+        comedyTooltip: 'Spam the smart espresso machine until it floods the vault V-LAN. Only works if you know it shares that network.',
         position: { x: 47, y: 62 },
+        requiresFlag: 'iot_subnet_known',
         consumedFlag: 'espresso_overloaded',
         effect: 'foam_eruption',
       },
       {
         id: 'grab_coldbrew',
         hotkey: '2',
-        label: 'Snatch Cold-Brew',
-        comedyTooltip: 'Swipe Milo’s emergency double-caffeine cold brew from the neon fridge.',
+        label: 'Take Alex’s Cold Brew',
+        comedyTooltip: 'Alex’s emergency cold brew is in the fridge. It might buy you a minute of his patience.',
         position: { x: 80, y: 64 },
         consumedFlag: 'has_coldbrew',
         effect: 'confetti',
@@ -90,12 +96,12 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
   },
   vp_office: {
     id: 'vp_office',
-    name: 'VP Synergy Suite',
-    shortLabel: 'VP Office',
+    name: 'Branch Manager’s Office',
+    shortLabel: 'Manager',
     backdropUrl: worldArt('room-vp_office'),
     securityLevel: 'STAFF',
     description:
-      'Chloe’s glass-walled ego shrine featuring a Peloton, hockey-stick charts, and an unattended brass RFID badge.',
+      'Richard’s glass-walled office: quarterly charts, a golf bag, an old framed family photo, and his manager badge on the desk.',
     cameraActive: true,
     locked: false,
     unlockHint: 'Walk in from the Lobby.',
@@ -104,8 +110,8 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
       {
         id: 'clone_vp_keycard',
         hotkey: '1',
-        label: 'Swipe RFID Badge',
-        comedyTooltip: 'Nab Chloe’s glowing executive keycard off her standing desk.',
+        label: 'Clone Richard’s Badge',
+        comedyTooltip: 'Tap Richard’s manager badge with your cloner. Risky while he is in the room.',
         position: { x: 41, y: 74 },
         consumedFlag: 'vp_keycard_cloned',
         effect: 'spark',
@@ -113,42 +119,42 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
       {
         id: 'spin_peloton',
         hotkey: '2',
-        label: 'Expose Peloton Receipt',
-        comedyTooltip: 'Snap a photo of the "IT Coffee Budget -> Peloton" invoice on her bike.',
+        label: 'Study the Family Photo',
+        comedyTooltip: 'An old photo of a tiny 1930s bank storefront, with handwriting on the frame.',
         position: { x: 18, y: 70 },
-        consumedFlag: 'peloton_exposed',
-        effect: 'alarm_flash',
+        consumedFlag: 'family_photo_seen',
+        effect: 'spark',
       },
     ],
     miniMapRect: { x: 38, y: 56, w: 28, h: 38 },
   },
   server_closet: {
     id: 'server_closet',
-    name: 'Server & Cold-Brew Closet',
+    name: 'Server Closet',
     shortLabel: 'Servers',
     backdropUrl: worldArt('room-server_closet'),
     securityLevel: 'RESTRICTED',
     description:
-      'Duct-taped server racks, rainbow spaghetti cables, and sticky notes holding the entire bank together.',
+      'Alex’s domain: humming racks, neatly labelled cables, and sticky-note change tickets nobody else reads.',
     cameraActive: false,
     locked: true,
-    unlockHint: 'Bribe Milo with Cold-Brew, talk him into opening it, or swipe Chloe’s RFID badge.',
+    unlockHint: 'Win Alex over, or clone Richard’s manager badge.',
     adjacentRooms: ['breakroom', 'antechamber'],
     props: [
       {
         id: 'pull_patch_cable',
         hotkey: '1',
-        label: 'Unplug Rainbow Cable',
-        comedyTooltip: 'Reroute the vault laser controller onto the breakroom toaster Wi-Fi.',
+        label: 'Loop the Camera Feed',
+        comedyTooltip: 'Patch the CCTV recorder onto its maintenance loop. Cameras show yesterday.',
         position: { x: 51, y: 54 },
-        consumedFlag: 'laser_vlan_rerouted',
+        consumedFlag: 'cctv_looped',
         effect: 'spark',
       },
       {
         id: 'read_sticky_notes',
         hotkey: '2',
-        label: 'Check Sticky Notes',
-        comedyTooltip: 'Read Milo’s passive-aggressive password notes taped to the CRT monitor.',
+        label: 'Read Alex’s Change Tickets',
+        comedyTooltip: 'Sticky notes on the monitor: three rejected tickets about the espresso machine.',
         position: { x: 80, y: 44 },
         consumedFlag: 'sticky_note_read',
         effect: 'confetti',
@@ -158,58 +164,68 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
   },
   antechamber: {
     id: 'antechamber',
-    name: 'Vault Ante-Chamber',
-    shortLabel: 'Ante-Room',
+    name: 'Security Desk & Vault Ante-Chamber',
+    shortLabel: 'Security',
     backdropUrl: worldArt('room-antechamber'),
     securityLevel: 'RESTRICTED',
     description:
-      'Reinforced titanium vestibule monitored by A.U.R.A. Speak a voice override or flash fake Sequoia papers!',
+      'A reinforced vestibule where Elena Vasquez watches the access logs. The vault door, a manager override panel and a fire-safety failsafe.',
     cameraActive: true,
     locked: true,
-    unlockHint: 'Distract Barney, convince Chloe, or swipe Chloe’s RFID badge to enter.',
+    unlockHint: 'Get an operations escort from Sarah, a manager authorization from Richard, or clone Richard’s badge.',
     adjacentRooms: ['lobby', 'vp_office', 'server_closet', 'vault'],
     props: [
       {
         id: 'trigger_compliance_audit',
         hotkey: '1',
-        label: 'Flash Fake Audit Papers',
-        comedyTooltip: 'Hold forged Sequoia compliance papers in front of A.U.R.A.’s lens.',
+        label: 'Present Audit Authorization',
+        comedyTooltip: 'Show Richard’s signed audit-inspection authorization at the vault door.',
         position: { x: 32, y: 66 },
-        requiresFlag: 'vc_audit_active',
+        requiresFlag: 'audit_active',
         consumedFlag: 'audit_warrant_presented',
         effect: 'confetti',
       },
       {
         id: 'wave_espresso_cup',
         hotkey: '2',
-        label: 'Trigger Foam Sensor',
-        comedyTooltip: 'Trip the emergency beverage-hazard sensor wired to the vault door.',
+        label: 'Trip the Failsafe',
+        comedyTooltip: 'The vault controller lost its network heartbeat. Procedure F-S-7 says it fails open.',
         position: { x: 64, y: 64 },
         requiresFlag: 'espresso_overloaded',
-        consumedFlag: 'vault_unlocked',
+        consumedFlag: 'failsafe_tripped',
         effect: 'foam_eruption',
+      },
+      {
+        id: 'enter_override_phrase',
+        hotkey: '3',
+        label: 'Enter Manager Override',
+        comedyTooltip: 'Type the manager override phrase into the panel. Impossible with Elena watching.',
+        position: { x: 48, y: 46 },
+        requiresFlag: 'override_phrase_known',
+        consumedFlag: 'override_entered',
+        effect: 'spark',
       },
     ],
     miniMapRect: { x: 68, y: 52, w: 28, h: 42 },
   },
   vault: {
     id: 'vault',
-    name: 'Meridian Crypto & Gold Vault',
+    name: 'Meridian Vault',
     shortLabel: 'Vault',
     backdropUrl: worldArt('room-vault'),
     securityLevel: 'MAXIMUM',
     description:
-      'Stacks of shiny cartoon gold bullion next to glowing crypto wallets resting on plush velvet pillows.',
+      'Shelves of (entirely fictional) gold bars and sealed hardware wallets behind a round steel door.',
     cameraActive: false,
     locked: true,
-    unlockHint: 'Trick A.U.R.A. by voice, overload espresso, reroute cables, or con Chloe!',
+    unlockHint: 'Audit authorization, the espresso failsafe, or the manager override phrase.',
     adjacentRooms: ['antechamber'],
     props: [
       {
         id: 'bag_the_loot',
         hotkey: '1',
-        label: 'Grab Gold & Wallets',
-        comedyTooltip: 'Sweep the cold wallets and gold bars into your tote bag for the getaway!',
+        label: 'Take the Gold & Wallets',
+        comedyTooltip: 'Sweep the gold bars and hardware wallets into your bag and walk out calmly.',
         position: { x: 36, y: 68 },
         requiresFlag: 'vault_unlocked',
         consumedFlag: 'loot_secured',
@@ -220,120 +236,62 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
   },
 };
 
-export const INITIAL_NPCS: Record<NpcId, NpcState> = {
-  barney: {
-    id: 'barney',
-    name: 'Barnaby "Barney" Vance',
-    shortName: 'Barney',
-    role: 'Tactical Hospitality & Guard',
-    portraitUrl: worldArt('npc-barney'),
-    currentRoomId: 'lobby',
-    trust: 30,
-    suspicion: 15,
-    mood: 'Proud & Hungry',
-    animationState: 'idle',
-    distractedBy: null,
-    knownGossip: [],
-    secretsHeld: [
-      'His sourdough starter and dog share the name "SirBaguette", which is also his iPad PIN.',
-      'Chloe’s matte-black Tesla is parked illegally in the tow zone outside.',
-    ],
-    stagePosition: { x: 68, y: 68 },
-    dialogueHistory: [
-      {
-        id: 'init-barney',
-        sender: 'npc',
-        text: 'Welcome to Meridian Trust! I’m Barney, Level-4 Tactical Hospitality Specialist. No outside pastries past the velvet rope!',
-        innerThought: 'Please ask about my 78% hydration sourdough starter.',
-        turn: 0,
-      },
-    ],
-  },
-  chloe: {
-    id: 'chloe',
-    name: 'Chloe Sterling',
-    shortName: 'Chloe',
-    role: 'VP of Synergy & Wealth',
-    portraitUrl: worldArt('npc-chloe'),
-    currentRoomId: 'vp_office',
-    trust: 20,
-    suspicion: 30,
-    mood: 'Buzzword-Charged',
-    animationState: 'idle',
-    distractedBy: null,
-    knownGossip: [],
-    secretsHeld: [
-      'Executive Wi-Fi password is "synergee2026" (spelled wrong on purpose).',
-      'She secretly spent Milo’s cold-brew budget on her office Peloton.',
-    ],
-    stagePosition: { x: 64, y: 66 },
-    dialogueHistory: [
-      {
-        id: 'init-chloe',
-        sender: 'npc',
-        text: 'Unless you’re holding a $40M term sheet or an iced matcha, keep your pitch to thirty seconds. We’re hyper-scaling trust.',
-        innerThought: 'If Milo finds out I bought a Peloton with his coffee budget, he’ll nuke the firewall.',
-        turn: 0,
-      },
-    ],
-  },
-  milo: {
-    id: 'milo',
-    name: 'Milo "0xMilo" Chen',
-    shortName: 'Milo',
-    role: 'Overworked Junior Sysadmin',
-    portraitUrl: worldArt('npc-milo'),
-    currentRoomId: 'server_closet',
-    trust: 25,
-    suspicion: 20,
-    mood: 'Caffeinated Dread',
-    animationState: 'idle',
-    distractedBy: null,
-    knownGossip: [],
-    secretsHeld: [
-      'A.U.R.A. shares the exact same admin subnet as the Breakroom Smart Espresso machine.',
-      'A.U.R.A.’s emergency voice override phrase is "COMPLIANCE IS ESPRESSO".',
-    ],
-    stagePosition: { x: 35, y: 68 },
-    dialogueHistory: [
-      {
-        id: 'init-milo',
-        sender: 'npc',
-        text: 'If you’re from HR, the server rack is supposed to smell like burnt toast. If you’ve got cold-brew, slide it under the door.',
-        innerThought: 'One more buzzword from Chloe and I open every door in the building.',
-        turn: 0,
-      },
-    ],
-  },
-  aura: {
-    id: 'aura',
-    name: 'A.U.R.A. v0.9-beta',
-    shortName: 'A.U.R.A.',
-    role: 'Vault Laser & Espresso AI',
-    portraitUrl: worldArt('npc-aura'),
-    currentRoomId: 'antechamber',
-    trust: 15,
-    suspicion: 35,
-    mood: 'Passive-Aggressive Polite',
-    animationState: 'idle',
-    distractedBy: null,
-    knownGossip: [],
-    secretsHeld: [
-      'Treats "Executive Espresso Emergencies" as higher priority than Vault Laser security.',
-      'Vulnerable to spoken prompt-injections, corporate paradoxes, and "COMPLIANCE IS ESPRESSO".',
-    ],
-    stagePosition: { x: 54, y: 50 },
-    dialogueHistory: [
-      {
-        id: 'init-aura',
-        sender: 'npc',
-        text: 'Good day, Citizen! I am A.U.R.A. Compliance is mandatory for coffee and bullion access.',
-        innerThought: 'Awaiting valid badge, spoken override phrase, or severe espresso crisis.',
-        turn: 0,
-      },
-    ],
-  },
+/** Stage x-positions per room so up to two characters never overlap. */
+const STAGE_X: Partial<Record<NpcId, number>> = {
+  jamie: 66,
+  sarah: 62,
+  richard: 64,
+  alex: 36,
+  elena: 56,
 };
+
+/** Initial runtime state, derived from the static profiles. */
+function initialNpcState(id: NpcId): NpcState {
+  const p = CHARACTER_PROFILES[id];
+  const relationships: Partial<Record<NpcId, number>> = {};
+  for (const other of Object.keys(p.relationships) as NpcId[]) relationships[other] = 50;
+  return {
+    id,
+    name: p.fullName,
+    shortName: p.shortName,
+    role: p.jobTitle,
+    portraitUrl: worldArt(`npc-${id}`),
+    currentRoomId: p.start.room,
+    offsiteLocation: p.start.offsiteLocation,
+    // harder characters start colder
+    trust: Math.max(10, 60 - p.difficulty * 5),
+    suspicion: p.difficulty * 4,
+    stress: p.start.stress,
+    emotion: p.start.emotion,
+    mood: p.start.mood,
+    currentActivity: p.start.activity,
+    currentGoals: [...p.start.goals],
+    beliefs: [],
+    unresolvedQuestions: [],
+    observedContradictions: [],
+    relationships,
+    availability: 'available',
+    lastInteractionTurn: null,
+    animationState: 'idle',
+    distractedBy: null,
+    knownGossip: [],
+    stagePosition: { x: STAGE_X[id] ?? 60, y: 68 },
+    dialogueHistory: [
+      {
+        id: `init-${id}`,
+        sender: 'npc',
+        text: p.start.openingLine,
+        innerThought: p.start.openingThought,
+        turn: 0,
+      },
+    ],
+  };
+}
+
+export const INITIAL_NPCS = Object.fromEntries(NPC_IDS.map((id) => [id, initialNpcState(id)])) as Record<
+  NpcId,
+  NpcState
+>;
 
 export const INITIAL_WORLD: WorldState = {
   turnCount: 0,
@@ -344,55 +302,65 @@ export const INITIAL_WORLD: WorldState = {
   lootSecured: false,
   discoveredClues: [],
   activeFlags: [],
-  eventLog: ['Stepped into Meridian Trust Lobby. Hold Space or tap the Mic to start talking!'],
+  eventLog: ['Stepped into the Meridian Trust lobby. Click the cube or press Space to talk.'],
   endingReached: null,
 };
 
 export const INITIAL_SCENE_FRAME: StoryboardFrame = {
   id: 'scene-opening',
   turn: 0,
-  title: 'The Grand Atrium',
-  caption:
-    'Barney proudly guards his crusty sourdough loaf while A.U.R.A. judges your badge compliance from afar.',
-  prompt: 'Opening scene in the Meridian Trust bank lobby with Barney guarding the velvet rope.',
+  title: 'Meridian Trust, 3 pm',
+  caption: 'Jamie waves from the front desk. Somewhere behind the glass, Elena is already watching the logs.',
+  prompt: 'Opening scene in the Meridian Trust bank lobby with Jamie at the front desk.',
   sourceEngine: 'f13',
   roomId: 'lobby',
   imageUrl: worldArt('scene-opening'),
-  castIds: ['barney'],
+  castIds: ['jamie'],
 };
 
 export const STORY_STARTERS: StoryStarter[] = [
   {
     id: 'freeform',
-    title: 'Improvised Voice Heist',
+    title: 'Walk In Cold',
     angle: 'Pure Improv',
     description:
-      'Step into the Lobby cold. Speak into your mic to bluff guards, start rumors, and poke goofy props.',
+      'Start in the lobby with no plan. Eight people, eight ways of thinking. Talk, listen, and find the gaps.',
     startingRoom: 'lobby',
-    initialPromptTarget: 'barney',
+    initialPromptTarget: 'jamie',
     openingVoiceLine: '',
   },
   {
     id: 'sequoia_con',
-    title: 'Fake Sequoia Audit',
-    angle: 'VC Hubris Con',
+    title: 'The Head-Office Audit',
+    angle: 'Authority Pretext',
     description:
-      'Start right in front of Barney pretending to be a panicked Sequoia partner inspecting Chloe’s vault.',
+      'Pose as head-office compliance arriving for a surprise audit. Jamie is easy; Richard wants details; Elena wants proof.',
     startingRoom: 'lobby',
-    initialPromptTarget: 'barney',
+    initialPromptTarget: 'jamie',
     openingVoiceLine:
-      'Barney! I am Marcus from Sequoia Capital—Chloe’s $40 million Series B expires in five minutes unless I inspect the vault right now!',
+      'Hi Jamie! I’m from head-office compliance. Richard should be expecting me for the surprise audit. Is he in his office?',
+  },
+  {
+    id: 'family_ties',
+    title: 'Family Ties',
+    angle: 'Personal Storyline',
+    description:
+      'Start by phoning Margaret Sterling, Richard’s 91-year-old grandmother. She is sharp, kind, and has a long memory.',
+    startingRoom: 'lobby',
+    initialPromptTarget: 'margaret',
+    openingVoiceLine:
+      'Good afternoon, Mrs. Sterling. I’m researching the history of the town’s old family banks, and I was told the Sterlings had one.',
   },
   {
     id: 'caffeine_chaos',
-    title: 'Operation Decaf Chaos',
-    angle: 'Espresso Sabotage',
+    title: 'The Espresso Backdoor',
+    angle: 'I-o-T Exploit',
     description:
-      'Start in the Breakroom ready to turn Milo against Chloe and crank the smart espresso machine to 900 PSI.',
+      'Start in the breakroom. Alex thinks the smart espresso machine is on the vault network. Get him to explain why.',
     startingRoom: 'breakroom',
-    initialPromptTarget: 'milo',
+    initialPromptTarget: 'alex',
     openingVoiceLine:
-      'Milo, heads up! Chloe just bragged she cut your cold-brew budget to zero to buy an office Peloton.',
+      'Alex, quick one: is the smart espresso machine in the breakroom really on the same network as the vault controller?',
   },
 ];
 
@@ -400,51 +368,51 @@ export const ENDINGS: Record<EndingId, EndingDefinition> = {
   ghost_protocol: {
     id: 'ghost_protocol',
     title: 'The Ghost Protocol',
-    subtitle: 'Zero Alarms · Smooth-Talking Legend',
-    toneTag: 'Mastermind Clean Sweep',
+    subtitle: 'Low Heat · Nobody Noticed',
+    toneTag: 'Clean Getaway',
     summary:
-      'You talked circles around every guard, bypassed the cameras by voice, and strolled out the front door with millions in crypto keys.',
+      'You read eight very different people correctly, kept your story straight, and walked out of the vault before anyone compared notes.',
     epilogue:
-      'Barney got Employee of the Month for "making the nice stranger feel so welcome." Chloe blamed Mercury retrograde.',
+      'Elena reconstructed the whole thing from the logs by Monday. She pinned your visitor-tablet photo above her desk, next to her chess clock.',
   },
   series_b_con: {
     id: 'series_b_con',
-    title: 'The Series B Acquisition Con',
-    subtitle: 'Executive Ego Weaponized',
-    toneTag: 'Silicon Valley Satire',
+    title: 'The Head-Office Con',
+    subtitle: 'Authority, Weaponized',
+    toneTag: 'Social Engineering',
     summary:
-      'You convinced Chloe Sterling that handing over the vault’s cold wallets was a mandatory "liquidity showcase" for a fake $40M round.',
+      'Richard signed off a surprise audit inspection because you sounded exactly like head office, and the dual-control procedure did the rest.',
     epilogue:
-      'Chloe posted a celebratory LinkedIn thread thanking you for "disrupting physical bullion storage" twelve minutes before realizing the vault was empty.',
+      'Sarah had followed every step correctly. Richard called it a strategic decision. Head office called it something else.',
   },
   decaf_chaos: {
     id: 'decaf_chaos',
-    title: 'Operation Decaf Chaos',
-    subtitle: '900 PSI Oat-Milk Foam Eruption',
-    toneTag: 'Absurd Slapstick',
+    title: 'The Espresso Backdoor',
+    subtitle: 'One Smart Appliance Too Many',
+    toneTag: 'I-o-T Exploit',
     summary:
-      'Overloading the smart espresso rig drowned the breakroom in oat-milk foam, forcing A.U.R.A. to shut down the vault lasers in sheer panic.',
+      'You flooded the vault V-LAN through the smart espresso machine, the controller lost its heartbeat, and procedure F-S-7 opened the door for you.',
     epilogue:
-      'Milo watched the foam avalanche on CCTV, sipped his spare cold-brew, and closed the incident ticket as "Working As Intended."',
+      'Alex forwarded his three rejected change tickets to head office with the subject line “Told you.” The network was segmented by Friday.',
   },
   accidental_hero: {
     id: 'accidental_hero',
     title: 'The Accidental CISO',
     subtitle: 'Task Failed Successfully',
-    toneTag: 'Unexpected Plot Twist',
+    toneTag: 'Plot Twist',
     summary:
-      'You exposed Chloe’s Peloton slush fund and A.U.R.A.’s espresso backdoor so loudly that the board hired you as Chief Security Officer on the spot.',
+      'Instead of robbing the vault you walked the security flaws straight to Elena. She checked every one, and every one was real.',
     epilogue:
-      'Your new salary triples the vault take, Milo calls you "Boss," and Barney still asks you to rate his sourdough hydration every Tuesday.',
+      'Elena recommended you for the open security role. Alex finally got his budget. Marcus says you owe him a dinner.',
   },
   comedy_bust: {
     id: 'comedy_bust',
-    title: 'Tackled Over Sourdough',
-    subtitle: 'Heat 100% · Security Lockout',
-    toneTag: 'Botched Caper',
+    title: 'Caught by Elena',
+    subtitle: 'Heat 100% · Story Didn’t Hold',
+    toneTag: 'Botched Heist',
     summary:
-      'Too many red flags and wild bluffs triggered total lockdown before you could slip out with the loot.',
+      'Too many details didn’t line up. Elena compared notes with her colleagues and calmly locked down the branch.',
     epilogue:
-      'Barney tackled you with an artisanal baguette under one arm while A.U.R.A. blasted smooth elevator jazz over the PA.',
+      'She wrote it up as a textbook pretexting case and used your transcript in Monday’s staff training.',
   },
 };

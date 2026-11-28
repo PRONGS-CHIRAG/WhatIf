@@ -2,23 +2,39 @@
   "version": 1795895013819,
   "createdAt": "2026-11-28T19:43:33.819Z",
   "model": "gemini-4-neon",
-  "artDirection": "Meridian Trust transitions visually from warm, welcoming public hospitality to cold, gleaming high-security absurdity. Public and staff rooms use approachable mid-tone sandstone, artisanal sage, and corporate lavender walls so the dark-ink sticker cutouts pop cleanly, while restricted areas cool down into dim server-closet teal and brushed titanium steel before erupting into deep royal emerald and bullion gold inside the vault. Every character owns a distinct silhouette and signature colour—navy-and-brass Barney, magenta-clad Chloe, olive-hoodie Milo, and glossy white-and-cyan A.U.R.A.—ensuring instant readability on every stage. Props are chunky, high-contrast everyday startup and banking objects rendered clean enough to read clearly at icon size.",
+  "artDirection": "Meridian Trust transitions visually from warm, welcoming public hospitality to cold, gleaming high-security absurdity. Public and staff rooms use approachable mid-tone sandstone, artisanal sage, and corporate lavender walls so the dark-ink sticker cutouts pop cleanly, while restricted areas cool down into dim server-closet teal and brushed titanium steel before erupting into deep royal emerald and bullion gold inside the vault. Every character owns a distinct silhouette and signature colour\u2014charcoal-and-burgundy Richard, green-hoodie Alex, navy Sarah, black-and-grey Elena, light-blue Jamie with his striped scarf, emerald Victoria, mustard-cardigan Marcus and lavender Margaret\u2014ensuring instant readability on every stage. Props are chunky, high-contrast everyday startup and banking objects rendered clean enough to read clearly at icon size.",
   "characters": {
-    "barney": {
-      "visualKey": "A stocky middle-aged man with slicked-back brown hair, a brown handlebar mustache, a navy security jacket with brass buttons, khaki pants, and brown boots, holding a crusty round sourdough loaf",
-      "prompt": "A stocky middle-aged man with slicked-back brown hair, a brown handlebar mustache, a navy security jacket with brass buttons, khaki pants, and brown boots, holding a crusty round sourdough loaf, standing proudly, full body, front view."
+    "richard": {
+      "visualKey": "A tall broad-shouldered man in his early fifties with neatly combed silver-grey hair and a trimmed grey beard, wearing a charcoal three-piece suit, a burgundy silk tie, polished black oxford shoes and a gold wristwatch, holding a brown leather folio",
+      "prompt": "A tall broad-shouldered man in his early fifties with neatly combed silver-grey hair and a trimmed grey beard, wearing a charcoal three-piece suit, a burgundy silk tie, polished black oxford shoes and a gold wristwatch, holding a brown leather folio, standing, full body, front view."
     },
-    "chloe": {
-      "visualKey": "A tall slim woman in her early thirties with a sharp platinum-blonde bob and tortoiseshell glasses, wearing a tailored magenta blazer, cream turtleneck, black trousers, and white sneakers, holding an iced green matcha cup",
-      "prompt": "A tall slim woman in her early thirties with a sharp platinum-blonde bob and tortoiseshell glasses, wearing a tailored magenta blazer, cream turtleneck, black trousers, and white sneakers, holding an iced green matcha cup, standing confidently, full body, front view."
+    "alex": {
+      "visualKey": "A lean man in his late twenties with short black hair and black rectangular glasses, wearing a dark green zip hoodie over a grey t-shirt, black jeans, white sneakers and a staff lanyard, holding an open silver laptop",
+      "prompt": "A lean man in his late twenties with short black hair and black rectangular glasses, wearing a dark green zip hoodie over a grey t-shirt, black jeans, white sneakers and a staff lanyard, holding an open silver laptop, standing, full body, front view."
     },
-    "milo": {
-      "visualKey": "A thin young man with messy black hair and wire-rimmed glasses, wearing an oversized olive-green hoodie, charcoal cargo pants, orange canvas sneakers, and a lanyard, clutching a tall glass jar of dark iced coffee",
-      "prompt": "A thin young man with messy black hair and wire-rimmed glasses, wearing an oversized olive-green hoodie, charcoal cargo pants, orange canvas sneakers, and a lanyard, clutching a tall glass jar of dark iced coffee, slouching slightly, full body, front view."
+    "sarah": {
+      "visualKey": "A woman in her mid thirties with shoulder-length auburn hair in a low ponytail, wearing a navy blue blazer, a white blouse, grey trousers and low black heels, holding a blue clipboard and a white tea mug",
+      "prompt": "A woman in her mid thirties with shoulder-length auburn hair in a low ponytail, wearing a navy blue blazer, a white blouse, grey trousers and low black heels, holding a blue clipboard and a white tea mug, standing, full body, front view."
     },
-    "aura": {
-      "visualKey": "A sleek glossy white cylindrical wheeled service robot with silver metallic trim, a round dark glass front screen showing two glowing cyan oval eyes, and a small red dome light on top",
-      "prompt": "A friendly glossy white toy robot with silver metallic trim, a round dark glass screen face showing two glowing cyan oval eyes, small white arms, and a small red dome light on top, upright, front view."
+    "elena": {
+      "visualKey": "A slim athletic woman in her late thirties with long dark brown hair in a sleek bun, wearing a black turtleneck, a fitted dark grey blazer, black trousers and black ankle boots, a silver badge clipped at her waist, holding a black tablet",
+      "prompt": "A slim athletic woman in her late thirties with long dark brown hair in a sleek bun, wearing a black turtleneck, a fitted dark grey blazer, black trousers and black ankle boots, a silver badge clipped at her waist, holding a black tablet, standing, full body, front view."
+    },
+    "jamie": {
+      "visualKey": "A cheerful young man in his early twenties with curly light-brown hair, wearing a light blue button-down shirt with rolled sleeves, tan chinos, white sneakers and a red-and-white striped football scarf, holding a smartphone",
+      "prompt": "A cheerful young man in his early twenties with curly light-brown hair, wearing a light blue button-down shirt with rolled sleeves, tan chinos, white sneakers and a red-and-white striped football scarf, holding a smartphone, standing, full body, front view."
+    },
+    "victoria": {
+      "visualKey": "An elegant woman in her late forties with a sleek chin-length black bob, wearing a camel wool coat over an emerald green silk dress, gold hoop earrings and nude heels, holding a fan of colourful fabric swatches",
+      "prompt": "An elegant woman in her late forties with a sleek chin-length black bob, wearing a camel wool coat over an emerald green silk dress, gold hoop earrings and nude heels, holding a fan of colourful fabric swatches, standing, full body, front view."
+    },
+    "marcus": {
+      "visualKey": "A friendly stocky man in his early forties with short wavy black hair and a neat black beard, wearing a mustard-yellow cardigan over a white shirt, brown corduroy trousers and brown loafers, holding a thick old history book",
+      "prompt": "A friendly stocky man in his early forties with short wavy black hair and a neat black beard, wearing a mustard-yellow cardigan over a white shirt, brown corduroy trousers and brown loafers, holding a thick old history book, standing, full body, front view."
+    },
+    "margaret": {
+      "visualKey": "A small dignified elderly woman of about ninety with soft white hair in a neat bun and round gold-rimmed reading glasses, wearing a lavender knitted cardigan over a floral blouse, a long grey skirt and sensible black shoes, holding a folded newspaper and a pencil",
+      "prompt": "A small dignified elderly woman of about ninety with soft white hair in a neat bun and round gold-rimmed reading glasses, wearing a lavender knitted cardigan over a floral blouse, a long grey skirt and sensible black shoes, holding a folded newspaper and a pencil, standing, full body, front view."
     }
   },
   "rooms": {
@@ -70,7 +86,7 @@
       "prompt": "A sleek silver tablet computer inside a thick navy rubber protective case with a glowing pale blue glass screen, three-quarter front view."
     },
     "squeeze_sourdough": {
-      "prompt": "A plump golden-brown round artisanal sourdough bread loaf with a crusty flour-dusted top and deep scored ridges, front view."
+      "prompt": "A red-and-white striped knitted football scarf with tasselled ends, folded over itself, front view."
     },
     "sabotage_espresso": {
       "prompt": "A gleaming brass industrial pressure valve with a bright red metal wheel handle surrounded by puffs of frothy white oat milk foam, front view."
@@ -82,7 +98,7 @@
       "prompt": "A glossy gold metallic electronic access keycard with a glowing turquoise chip attached to a magenta woven fabric lanyard, front view."
     },
     "spin_peloton": {
-      "prompt": "A sleek matte-black indoor stationary exercise bicycle with bright red resistance knobs, a slim leather saddle, and a mounted dark screen, side view."
+      "prompt": "An antique gold picture frame holding a faded sepia photograph of a small 1930s bank storefront, front view."
     },
     "pull_patch_cable": {
       "prompt": "A thick coiled bundle of bright rainbow-coloured braided ethernet network cables with clear plastic plugs at the loose ends, front view."
@@ -98,12 +114,15 @@
     },
     "bag_the_loot": {
       "prompt": "An open sturdy beige canvas tote bag stuffed to the brim with gleaming stacked gold bullion bars and glowing metallic USB drives, front view."
+    },
+    "enter_override_phrase": {
+      "prompt": "A brass wall-mounted security keypad with square metal buttons and a small glowing green screen, front view."
     }
   },
   "keyArt": {
     "prompt": "A massive circular polished steel and brass bank vault door with a white porcelain espresso cup overflowing with frothy white foam perched on the heavy spoke handle, front view."
   },
   "openingScene": {
-    "prompt": "A crusty golden-brown round sourdough loaf dusted with white flour, displayed under a tall clear glass cake dome on an ornate polished brass pedestal stand draped with a deep red velvet cloth, three-quarter view."
+    "prompt": "A polished wooden bank front desk with a silver tablet computer on a stand and a red-and-white striped football scarf draped over its edge, front view."
   }
 }

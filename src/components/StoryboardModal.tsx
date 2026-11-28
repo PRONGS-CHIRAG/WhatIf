@@ -111,7 +111,7 @@ export const StoryboardModal: React.FC<StoryboardModalProps> = ({
                     <p className="mt-3 text-xs leading-relaxed">
                       {isUnlocked
                         ? ending.summary
-                        : 'Try a new voice bluff, espresso sabotage, or A.U.R.A. prompt injection to unlock this ending.'}
+                        : 'Try a different person, a different story, or a different way into the vault to unlock this ending.'}
                     </p>
                   </div>
                 );

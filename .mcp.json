@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "clickhouse": {
+      "command": "node",
+      "args": ["scripts/mcp-clickhouse.mjs"]
+    }
+  }
+}

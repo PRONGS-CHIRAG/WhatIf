@@ -11,15 +11,23 @@ export const ASR_SAMPLE_RATE = 24000;
 export const TTS_SAMPLE_RATE = 24000;
 
 /**
- * One Gradium catalog voice per character (verified against /api/voices/?include_catalog=true).
+ * One Gradium catalog voice per character, matched to the BBH spec's age,
+ * gender and communication style (verified against /api/voices/?include_catalog=true).
  * padding_bonus: negative = faster delivery, positive = slower.
  */
 export const NPC_VOICES: Record<NpcId, { voiceId: string; label: string; paddingBonus: number }> = {
-  barney: { voiceId: '_6Aslh2DxfmnRLmP', label: 'Russell', paddingBonus: 0 }, // high-energy American
-  chloe: { voiceId: 'jtEKaLYNn6iif5PR', label: 'Sydney', paddingBonus: -0.4 }, // energetic professional
-  milo: { voiceId: 'dME3IWyZBvmh1n1q', label: 'Toby', paddingBonus: -0.8 }, // sparky, fast British
-  aura: { voiceId: 'So1JQqkLvBzUhTIP', label: 'Lydia', paddingBonus: 0.3 }, // crisp, even, never rushes
+  richard: { voiceId: 'nlYB3lceu4gwj9Eu', label: 'Graham', paddingBonus: 0 }, // deep, resonant authority
+  alex: { voiceId: 'OceLYI_PPbqsdgdV', label: 'David', paddingBonus: -0.3 }, // young British, dry and relaxed
+  sarah: { voiceId: 'GJSxJhSTPAGIPDwy', label: 'Rebecca', paddingBonus: 0 }, // warm, professional, patient
+  elena: { voiceId: 'nGzMHMPAWGaJFHOo', label: 'Delia', paddingBonus: 0.2 }, // low, grounded, to the point
+  jamie: { voiceId: '2j8TWGsIiUl4G3kj', label: 'Brandon', paddingBonus: -0.4 }, // upbeat young colleague
+  victoria: { voiceId: 'SG3KnxbSOkkrY097', label: 'Lauren', paddingBonus: 0 }, // assertive, polished entrepreneur
+  marcus: { voiceId: '4NU5PqxX2BdMEtWe', label: 'Nathan', paddingBonus: 0 }, // warm, friendly storyteller
+  margaret: { voiceId: 'VWkPPMRhZAAj9iKD', label: 'Tabitha', paddingBonus: 0.3 }, // settled, velvety, wry
 };
+
+/** No audio this long after speak() (or a stall mid-stream) counts as a Gradium failure. */
+const TTS_STALL_MS = 5000;
 
 function requireKey(): string {
   const key = process.env.GRADIUM_API_KEY;
@@ -183,6 +191,8 @@ export class GradiumTtsStream extends EventEmitter {
   private ready = false;
   private queuedText: string | null = null;
   private finished = false;
+  private stallTimer: NodeJS.Timeout | null = null;
+  private gotAudio = false;
   readonly npcId: NpcId;
 
   constructor(npcId: NpcId) {
@@ -212,6 +222,8 @@ export class GradiumTtsStream extends EventEmitter {
         this.ready = true;
         if (this.queuedText !== null) this.sendText(this.queuedText);
       } else if (msg.type === 'audio' && msg.audio) {
+        this.gotAudio = true;
+        this.armStallTimer();
         this.emit('audio', Buffer.from(msg.audio, 'base64'));
       } else if (msg.type === 'end_of_stream') {
         this.finish();
@@ -238,11 +250,30 @@ export class GradiumTtsStream extends EventEmitter {
   speak(text: string): void {
     if (this.finished || this.queuedText !== null) return;
     this.queuedText = text;
+    this.armStallTimer();
     if (this.ready) this.sendText(text);
+  }
+
+  /** A hung socket (no error, no end) must not hang the turn: treat silence as failure. */
+  private armStallTimer() {
+    if (this.stallTimer) clearTimeout(this.stallTimer);
+    this.stallTimer = setTimeout(() => this.fail(new Error('Gradium TTS stalled (no audio).')), TTS_STALL_MS);
+    this.stallTimer.unref();
+  }
+
+  private clearStallTimer() {
+    if (this.stallTimer) clearTimeout(this.stallTimer);
+    this.stallTimer = null;
   }
 
   private finish() {
     if (this.finished) return;
+    // asked to speak but the stream ended silently: that is a failure, not a success
+    if (this.queuedText !== null && !this.gotAudio) {
+      this.fail(new Error('Gradium TTS ended without audio.'));
+      return;
+    }
+    this.clearStallTimer();
     this.finished = true;
     this.emit('end');
     try {
@@ -254,6 +285,7 @@ export class GradiumTtsStream extends EventEmitter {
 
   private fail(err: Error) {
     if (this.finished) return;
+    this.clearStallTimer();
     this.emit('error', err);
     this.finished = true;
     try {
@@ -265,6 +297,7 @@ export class GradiumTtsStream extends EventEmitter {
 
   cancel(): void {
     if (this.finished) return;
+    this.clearStallTimer();
     this.finished = true;
     this.removeAllListeners('audio');
     this.removeAllListeners('end');

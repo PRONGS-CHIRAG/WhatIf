@@ -9,6 +9,8 @@ import { InteractApiResponse, NpcId, NpcState, WorldState } from '../types/game'
  *   Gradium VAD + Hydrogen overseer) and streams the character's voice back.
  * - Playback is gapless WebAudio scheduling of PCM chunks as they arrive.
  * - While a character is speaking, no mic audio is sent (no echo loops).
+ * - Character voices are Gradium only. If Gradium fails the server sends
+ *   tts_failed and the line is shown as text instead.
  */
 
 export type VoicePhase = 'idle' | 'connecting' | 'listening' | 'hearing' | 'thinking' | 'speaking';
@@ -23,7 +25,13 @@ export interface LiveVoiceCallbacks {
   getContext: () => LiveVoiceContext;
   onCommitted: (npcId: NpcId, transcript: string) => void;
   onReplyText?: (npcId: NpcId, text: string) => void;
-  onResult: (npcId: NpcId, transcript: string, data: InteractApiResponse) => void;
+  /** voiceFailed: Gradium could not voice this reply, so it must be shown as text */
+  onResult: (npcId: NpcId, transcript: string, data: InteractApiResponse, voiceFailed: boolean) => void;
+  /**
+   * Gradium could not voice a line. `beforeResult` is true for a live turn whose
+   * reply has not been applied yet (the flag then also arrives with onResult).
+   */
+  onVoiceFailed?: (npcId: NpcId, text: string, beforeResult: boolean) => void;
   onError: (message: string) => void;
   onNotice?: (message: string) => void;
 }
@@ -81,7 +89,6 @@ registerProcessor('mic-capture', MicCapture);
 class PcmPlayer {
   private nextTime = 0;
   private sources = new Set<AudioBufferSourceNode>();
-  private fallbackAudio: HTMLAudioElement | null = null;
   private streamEnded = false;
   onDrained: (() => void) | null = null;
 
@@ -112,28 +119,13 @@ class PcmPlayer {
     };
   }
 
-  playUrl(url: string) {
-    this.fallbackAudio?.pause();
-    const audio = new Audio(url);
-    this.fallbackAudio = audio;
-    const done = () => {
-      if (this.fallbackAudio === audio) this.fallbackAudio = null;
-      this.checkDrained();
-    };
-    audio.onended = done;
-    audio.onerror = done;
-    // play after any PCM already scheduled
-    const delayMs = Math.max(0, (this.nextTime - this.ctx.currentTime) * 1000);
-    setTimeout(() => void audio.play().catch(done), delayMs);
-  }
-
   end() {
     this.streamEnded = true;
     this.checkDrained();
   }
 
   get busy(): boolean {
-    return this.sources.size > 0 || this.fallbackAudio !== null;
+    return this.sources.size > 0;
   }
 
   private checkDrained() {
@@ -153,8 +145,6 @@ class PcmPlayer {
       }
     }
     this.sources.clear();
-    this.fallbackAudio?.pause();
-    this.fallbackAudio = null;
     this.nextTime = 0;
     this.streamEnded = false;
   }
@@ -196,6 +186,10 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
   const playbackRateRef = useRef(24000);
   const turnNpcRef = useRef<NpcId | null>(null);
   const speakJobsRef = useRef(new Map<number, NpcId>());
+  /** live turn whose voice failed before its result arrived */
+  const voiceFailedTurnRef = useRef(0);
+  /** live turn whose result has been applied */
+  const resultTurnRef = useRef(0);
 
   const finishSpeaking = useCallback(() => {
     setSpeakingNpcId(null);
@@ -277,7 +271,7 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
           if (turnId !== activeTurnRef.current) break;
           sendingRef.current = false;
           setMicLevel(0);
-          const npcId = (msg.npcId as NpcId) || turnNpcRef.current || 'barney';
+          const npcId = (msg.npcId as NpcId) || turnNpcRef.current || 'jamie';
           turnNpcRef.current = npcId;
           setPartial(String(msg.transcript || ''));
           setPhase('thinking');
@@ -305,15 +299,24 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
             cbRef.current.onReplyText?.(msg.npcId as NpcId, String(msg.text || ''));
           }
           break;
-        case 'tts_fallback':
-          if (turnId === playbackIdRef.current && !mutedRef.current) {
-            const npc = speakJobsRef.current.get(turnId) || turnNpcRef.current;
-            if (npc) setSpeakingNpcId(npc);
-            if (phaseRef.current === 'thinking' || phaseRef.current === 'idle') setPhase('speaking');
-            playerRef.current?.playUrl(String(msg.audioDataUrl));
-            playerRef.current?.end();
+        case 'tts_failed': {
+          // Gradium could not voice the line: stop any partial audio and show text instead
+          const isJob = speakJobsRef.current.has(turnId);
+          const isLive = turnId === activeTurnRef.current;
+          if (!isJob && !isLive) break;
+          const npc = (msg.npcId as NpcId) || speakJobsRef.current.get(turnId) || turnNpcRef.current;
+          speakJobsRef.current.delete(turnId);
+          if (turnId === playbackIdRef.current) {
+            playerRef.current?.stop();
+            playbackIdRef.current = 0;
           }
+          setSpeakingNpcId(null);
+          if (phaseRef.current === 'speaking' || (isJob && phaseRef.current === 'idle')) setPhase('idle');
+          const beforeResult = isLive && resultTurnRef.current !== turnId;
+          if (beforeResult) voiceFailedTurnRef.current = turnId;
+          if (npc) cbRef.current.onVoiceFailed?.(npc, String(msg.text || ''), beforeResult);
           break;
+        }
         case 'tts_end':
           if (turnId === playbackIdRef.current) {
             speakJobsRef.current.delete(turnId);
@@ -323,10 +326,12 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
           break;
         case 'result':
           if (turnId !== activeTurnRef.current) break;
+          resultTurnRef.current = turnId;
           cbRef.current.onResult(
             msg.npcId as NpcId,
             String(msg.transcript || ''),
-            msg.data as InteractApiResponse
+            msg.data as InteractApiResponse,
+            voiceFailedTurnRef.current === turnId
           );
           if (mutedRef.current && phaseRef.current === 'thinking') setPhase('idle');
           break;
@@ -476,7 +481,11 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
     setPhase('idle');
   }, [setPhase, stopPlayback]);
 
-  /** Speak an arbitrary line in a character's voice (replay button, scripted lines). */
+  /**
+   * Speak a line in a character's Gradium voice (replay, greetings, scripted lines).
+   * Resolves false if the voice socket is unreachable; a Gradium failure after
+   * that arrives as onVoiceFailed.
+   */
   const speak = useCallback(
     async (npcId: NpcId, text: string): Promise<boolean> => {
       if (mutedRef.current || !text.trim()) return false;

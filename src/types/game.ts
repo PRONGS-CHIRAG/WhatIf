@@ -6,12 +6,48 @@ export type RoomId =
   | 'antechamber'
   | 'vault';
 
-export type NpcId = 'barney' | 'chloe' | 'milo' | 'aura';
+export type NpcId =
+  | 'richard'
+  | 'alex'
+  | 'sarah'
+  | 'elena'
+  | 'jamie'
+  | 'victoria'
+  | 'marcus'
+  | 'margaret';
+
+/** The 12 emotional states every character can be in (spec §12). */
+export type EmotionalState =
+  | 'neutral'
+  | 'happy'
+  | 'curious'
+  | 'confused'
+  | 'suspicious'
+  | 'angry'
+  | 'anxious'
+  | 'disappointed'
+  | 'excited'
+  | 'frustrated'
+  | 'concerned'
+  | 'relaxed';
+
+/** How a character holds a piece of information. */
+export type BeliefStatus = 'verified' | 'belief' | 'assumption';
+
+export interface NpcBelief {
+  text: string;
+  status: BeliefStatus;
+  turn: number;
+}
+
+/** Whether a character's last line reached the player as Gradium speech or fell back to text. */
+export type VoiceDelivery = 'spoken' | 'failed';
 
 export type NpcAnimationState = 'idle' | 'talking' | 'sweating' | 'cheering' | 'panicking';
 
 export type PropEffect = 'foam_eruption' | 'spark' | 'alarm_flash' | 'loot_shower' | 'confetti';
 
+/** IDs kept from the first cast so saved endings carry over; their copy is re-themed. */
 export type EndingId =
   | 'ghost_protocol'
   | 'series_b_con'
@@ -25,22 +61,46 @@ export interface ChatMessage {
   text: string;
   innerThought?: string;
   turn: number;
+  /** npc lines only: the observable reason for the character's decision */
+  rationale?: string;
+  /** npc lines only: undefined until it has been voiced */
+  voice?: VoiceDelivery;
 }
 
+/**
+ * Dynamic runtime state of one character. The static profile (personality,
+ * reasoning model, knowledge scores…) lives in src/data/characters.ts and is
+ * never sent over the wire.
+ */
 export interface NpcState {
   id: NpcId;
   name: string;
   shortName: string;
   role: string;
   portraitUrl: string;
-  currentRoomId: RoomId;
+  /** a bank room, or null when the character is off-site (reachable by phone) */
+  currentRoomId: RoomId | null;
+  /** where an off-site character is, e.g. "Sterling Interiors studio" */
+  offsiteLocation: string | null;
   trust: number;
   suspicion: number;
+  stress: number;
+  emotion: EmotionalState;
+  /** short display phrase for the mood tag */
   mood: string;
+  currentActivity: string;
+  currentGoals: string[];
+  beliefs: NpcBelief[];
+  unresolvedQuestions: string[];
+  observedContradictions: string[];
+  /** affinity toward other characters, -100..100 */
+  relationships: Partial<Record<NpcId, number>>;
+  availability: 'available' | 'busy' | 'unavailable';
+  lastInteractionTurn: number | null;
   animationState: NpcAnimationState;
   distractedBy: string | null;
+  /** things other characters have told this character */
   knownGossip: string[];
-  secretsHeld: string[];
   stagePosition: { x: number; y: number };
   dialogueHistory: ChatMessage[];
 }
@@ -124,6 +184,17 @@ export interface InteractApiResponse {
   suspicionDelta: number;
   heatDelta: number;
   newMood: string;
+  emotion: EmotionalState;
+  stressDelta: number;
+  beliefUpdates: { text: string; status: BeliefStatus }[];
+  contradictionNoted: string | null;
+  unresolvedQuestion: string | null;
+  /** short, observable reason for what the character decided (not hidden reasoning) */
+  decisionRationale: string;
+  requestRefused: boolean;
+  relationshipChange: { npcId: NpcId; delta: number } | null;
+  /** the character leaves the bank building (becomes off-site) */
+  leftBuilding: boolean;
   animationState: NpcAnimationState;
   propEffect?: PropEffect | null;
   distractedBy?: string | null;
