@@ -1,0 +1,6 @@
+{
+  "name": "VaultBreach",
+  "description": "An AI-powered open-world bank heist and social engineering game featuring autonomous NPC agents, a tactical floorplan, hacking terminal, and live AI scene visuals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

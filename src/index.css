@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #161D31;
+    color: #F8FAFC;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.comic-card {
+  border: 2.5px solid #0F172A;
+  box-shadow: 0 5px 0 #0F172A;
+}
+
+.comic-btn {
+  border: 2.5px solid #0F172A;
+  box-shadow: 0 4px 0 #0F172A;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.comic-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #0F172A;
+}
+
+.comic-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0F172A;
+}
+
+@keyframes cartoon-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-0.8deg);
+  }
+}
+
+@keyframes cartoon-talk {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1) translateY(0);
+  }
+  50% {
+    transform: scaleY(1.05) scaleX(0.97) translateY(-4px);
+  }
+}
+
+@keyframes cartoon-panic {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-4px) rotate(-2deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(2deg);
+  }
+}
+
+.animate-cartoon-bob {
+  animation: cartoon-bob 2.8s ease-in-out infinite;
+}
+
+.animate-cartoon-talk {
+  animation: cartoon-talk 0.28s ease-in-out infinite;
+}
+
+.animate-cartoon-panic {
+  animation: cartoon-panic 0.22s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cartoon-bob,
+  .animate-cartoon-talk,
+  .animate-cartoon-panic {
+    animation: none;
+  }
+}
