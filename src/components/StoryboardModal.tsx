@@ -2,6 +2,7 @@ import React from 'react';
 import { X, CheckCircle2, Lock } from 'lucide-react';
 import { ENDINGS } from '../data/bankScenario';
 import { EndingId, StoryboardFrame } from '../types/game';
+import { ScenePanel } from './ScenePanel';
 
 interface StoryboardModalProps {
   mode: 'storyboard' | 'endings';
@@ -56,19 +57,7 @@ export const StoryboardModal: React.FC<StoryboardModalProps> = ({
                   className="comic-card overflow-hidden rounded-2xl bg-[#FFFDF5] text-slate-950"
                 >
                   <div className="aspect-video w-full overflow-hidden border-b-2 border-[#0F172A] bg-slate-900">
-                    {frame.imageUrl ? (
-                      <img
-                        src={frame.imageUrl}
-                        alt={frame.title}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : frame.svgMarkup ? (
-                      <div
-                        className="h-full w-full [&>svg]:h-full [&>svg]:w-full [&>svg]:object-cover"
-                        dangerouslySetInnerHTML={{ __html: frame.svgMarkup }}
-                      />
-                    ) : null}
+                    <ScenePanel frame={frame} />
                   </div>
                   <div className="p-4">
                     <div className="mb-1 flex items-center gap-2 text-xs font-bold text-slate-600">
@@ -76,7 +65,7 @@ export const StoryboardModal: React.FC<StoryboardModalProps> = ({
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-tabular">Turn {frame.turn}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{frame.sourceEngine === 'f13' ? 'F13 Visuals' : 'Live Vector'}</span>
+                      <span>F13 Visuals</span>
                     </div>
                     <h3 className="font-display text-base font-extrabold text-slate-950">
                       {frame.title}

@@ -1,0 +1,748 @@
+import fs from 'fs';
+import type { IncomingMessage, Server } from 'http';
+import path from 'path';
+import type { Duplex } from 'stream';
+import WebSocket, { WebSocketServer } from 'ws';
+import { InteractApiResponse, NpcId, NpcState, WorldState } from '../../src/types/game.js';
+import { evaluateNpcInteraction } from '../aiEngine.js';
+import { synthesizeWithGemini, transcribeWithGemini } from '../gradium.js';
+import { CHARACTER_MODEL, OVERSEER_MODEL } from '../models.js';
+import { GradiumAsrStream, GradiumTtsStream, NPC_VOICES, TTS_SAMPLE_RATE } from './gradiumStreams.js';
+import { judgeTurnCompletion, OVERSEER_MIN_CONFIDENCE } from './overseer.js';
+import { classifyTranscript, CommitReason, pcm16Rms, TurnDetector, TurnEvent } from './turnDetector.js';
+
+/**
+ * Live voice loop over one browser WebSocket.
+ *
+ * Client → server
+ *   {type:'start', turnId, npcId, worldState, npcs, muted}   begin listening
+ *   <binary PCM16 24 kHz mono>                               microphone audio
+ *   {type:'commit'} | {type:'cancel'}                        cube clicked / abort
+ *   {type:'target', npcId} | {type:'mute', muted}
+ *   {type:'speak', turnId, npcId, text}                      speak a line (replay, intro)
+ *
+ * Server → client
+ *   listening | speech | pause | partial{text} | turn_end{transcript,reason}
+ *   no_speech | reply_text{text} | tts_start{sampleRate} | <binary: u32 turnId + PCM16>
+ *   tts_end | tts_fallback{audioDataUrl} | result{data} | metrics{...} | error{message}
+ */
+
+const VALID_NPCS: NpcId[] = ['barney', 'chloe', 'milo', 'aura'];
+/** How long after commit we wait for the reply before playing a filler. */
+const FILLER_DELAY_MS = 650;
+/** Max wait for Gradium to return trailing words after a commit-time flush. */
+const FINAL_FLUSH_WAIT_MS = 400;
+const MAX_TURN_PCM_BYTES = 24000 * 2 * 30;
+
+const FILLER_LINES: Record<NpcId, string[]> = {
+  barney: ['Ooh, hmm...', 'Huh? Okay, okay...'],
+  chloe: ['Okay, so...', 'Mm, right...'],
+  milo: ['Ugh, hang on...', 'Hmm, yeah, so...'],
+  aura: ['Processing...', 'One moment, valued guest...'],
+};
+const fillerCache = new Map<string, Buffer>();
+let fillerWarmup: Promise<void> | null = null;
+
+function synthesizeToBuffer(npcId: NpcId, text: string, timeoutMs = 8000): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const tts = new GradiumTtsStream(npcId);
+    const chunks: Buffer[] = [];
+    const timer = setTimeout(() => {
+      tts.cancel();
+      reject(new Error('filler synth timeout'));
+    }, timeoutMs);
+    tts.on('audio', (c: Buffer) => chunks.push(c));
+    tts.on('end', () => {
+      clearTimeout(timer);
+      resolve(Buffer.concat(chunks));
+    });
+    tts.on('error', (e: Error) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    tts.speak(text);
+  });
+}
+
+/** Live turns on this server. Gradium allows few concurrent sessions, so background work yields to turns. */
+let activeTurns = 0;
+const FILLER_CACHE_DIR = path.resolve(process.cwd(), 'node_modules/.cache/vaultbreach-voice-fillers');
+
+/**
+ * Pre-synthesise the short filler clips: one Gradium session at a time, only
+ * while no turn is live, and persisted to disk so it happens once, not per boot.
+ */
+function warmFillers(): Promise<void> {
+  if (fillerWarmup) return fillerWarmup;
+  if (!process.env.GRADIUM_API_KEY) return Promise.resolve();
+  fillerWarmup = (async () => {
+    try {
+      fs.mkdirSync(FILLER_CACHE_DIR, { recursive: true });
+    } catch {
+      // cache dir optional
+    }
+    for (const npcId of VALID_NPCS) {
+      for (let i = 0; i < FILLER_LINES[npcId].length; i++) {
+        const key = `${npcId}:${i}`;
+        const file = path.join(
+          FILLER_CACHE_DIR,
+          `${NPC_VOICES[npcId].voiceId}-${Buffer.from(FILLER_LINES[npcId][i]).toString('hex').slice(0, 24)}.pcm`
+        );
+        try {
+          if (fs.existsSync(file)) {
+            fillerCache.set(key, fs.readFileSync(file));
+            continue;
+          }
+        } catch {
+          // fall through to synthesis
+        }
+        while (activeTurns > 0) await new Promise((r) => setTimeout(r, 1000));
+        try {
+          const pcm = await synthesizeToBuffer(npcId, FILLER_LINES[npcId][i]);
+          if (pcm.length > 0) {
+            fillerCache.set(key, pcm);
+            try {
+              fs.writeFileSync(file, pcm);
+            } catch {
+              // memory cache is enough
+            }
+          }
+        } catch {
+          // fillers are optional (e.g. concurrency limit) — try again next boot
+        }
+      }
+    }
+  })();
+  return fillerWarmup;
+}
+
+interface Speculation {
+  transcript: string;
+  npcId: NpcId;
+  abort: AbortController;
+  tts: GradiumTtsStream | null;
+  committed: boolean;
+  replyText: string | null;
+  bufferedAudio: Buffer[];
+  ttsEnded: boolean;
+  fallbackUrl: string | null;
+  result: InteractApiResponse | null;
+  error: string | null;
+  startedAt: number;
+  replyAt: number | null;
+  firstAudioAt: number | null;
+}
+
+interface Turn {
+  id: number;
+  npcId: NpcId;
+  worldState: WorldState;
+  npcs: Record<NpcId, NpcState>;
+  muted: boolean;
+  detector: TurnDetector;
+  asr: GradiumAsrStream | null;
+  asrUp: boolean;
+  carry: Buffer;
+  pcm: Buffer[];
+  pcmBytes: number;
+  words: string[];
+  flushedWordCount: number;
+  pendingFlush: { id: number; resolve: () => void } | null;
+  overseerAbort: AbortController | null;
+  /** transcript version the overseer is (or was) judging */
+  overseerVersion: number;
+  speculation: Speculation | null;
+  preTts: GradiumTtsStream | null;
+  committed: boolean;
+  closed: boolean;
+  startedAt: number;
+  softAt: number | null;
+  commitAt: number | null;
+  overseerCalls: number;
+  fillerIndex: number;
+}
+
+let fillerRotation = 0;
+
+class LiveVoiceConnection {
+  private turn: Turn | null = null;
+  private speakJob: { id: number; tts: GradiumTtsStream } | null = null;
+
+  constructor(private readonly ws: WebSocket) {
+    ws.on('message', (data, isBinary) => {
+      if (isBinary) this.onAudio(data as Buffer);
+      else this.onJson(data.toString());
+    });
+    ws.on('close', () => {
+      this.endTurn();
+      this.speakJob?.tts.cancel();
+    });
+  }
+
+  // ---------------------------------------------------------------- transport
+  private send(msg: Record<string, unknown>) {
+    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+  }
+
+  private sendAudio(turnId: number, pcm: Buffer) {
+    if (this.ws.readyState !== WebSocket.OPEN || pcm.length === 0) return;
+    const header = Buffer.alloc(4);
+    header.writeUInt32LE(turnId >>> 0, 0);
+    this.ws.send(Buffer.concat([header, pcm]), { binary: true });
+  }
+
+  private onJson(raw: string) {
+    let msg: Record<string, unknown>;
+    try {
+      msg = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    switch (msg.type) {
+      case 'start':
+        this.startTurn(msg);
+        break;
+      case 'commit':
+        if (this.turn && !this.turn.committed) this.handleEvents(this.turn, this.turn.detector.forceCommit());
+        break;
+      case 'cancel':
+        this.endTurn();
+        this.speakJob?.tts.cancel();
+        this.speakJob = null;
+        break;
+      case 'target':
+        if (this.turn && VALID_NPCS.includes(msg.npcId as NpcId)) this.retarget(this.turn, msg.npcId as NpcId);
+        break;
+      case 'mute':
+        if (this.turn) this.turn.muted = Boolean(msg.muted);
+        if (msg.muted) {
+          this.speakJob?.tts.cancel();
+          this.speakJob = null;
+        }
+        break;
+      case 'speak':
+        this.speakLine(Number(msg.turnId) || 0, msg.npcId as NpcId, String(msg.text || ''));
+        break;
+      default:
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------------ turns
+  private startTurn(msg: Record<string, unknown>) {
+    this.endTurn();
+    this.speakJob?.tts.cancel();
+    this.speakJob = null;
+
+    const npcId = msg.npcId as NpcId;
+    if (!VALID_NPCS.includes(npcId) || !msg.worldState || !msg.npcs) {
+      this.send({ type: 'error', stage: 'start', message: 'Invalid voice turn payload.' });
+      return;
+    }
+
+    let asr: GradiumAsrStream | null = null;
+    try {
+      asr = new GradiumAsrStream(8);
+    } catch {
+      asr = null;
+    }
+
+    const turn: Turn = {
+      id: Number(msg.turnId) >>> 0,
+      npcId,
+      worldState: msg.worldState as WorldState,
+      npcs: msg.npcs as Record<NpcId, NpcState>,
+      muted: Boolean(msg.muted),
+      detector: new TurnDetector({ asrAvailable: Boolean(asr) }),
+      asr,
+      asrUp: Boolean(asr),
+      carry: Buffer.alloc(0),
+      pcm: [],
+      pcmBytes: 0,
+      words: [],
+      flushedWordCount: 0,
+      pendingFlush: null,
+      overseerAbort: null,
+      overseerVersion: -1,
+      speculation: null,
+      preTts: null,
+      committed: false,
+      closed: false,
+      startedAt: Date.now(),
+      softAt: null,
+      commitAt: null,
+      overseerCalls: 0,
+      fillerIndex: fillerRotation++,
+    };
+    this.turn = turn;
+    activeTurns += 1;
+
+    if (asr) {
+      asr.on('text', (text: string, startS?: number) => {
+        if (turn.closed) return;
+        turn.words.push(text.trim());
+        this.send({ type: 'partial', turnId: turn.id, text: turn.words.join(' ') });
+        if (!turn.committed) this.handleEvents(turn, turn.detector.pushText(text, startS));
+        // transcript changed: a speculative reply for the old text is now useless
+        const spec = turn.speculation;
+        if (spec && !spec.committed && spec.transcript !== this.transcriptOf(turn)) this.cancelSpeculation(turn);
+      });
+      asr.on('vad', (probs: number[]) => {
+        if (!turn.committed) this.handleEvents(turn, turn.detector.pushVad(probs));
+      });
+      asr.on('flushed', (id: number) => {
+        turn.flushedWordCount = turn.words.length;
+        if (turn.pendingFlush && turn.pendingFlush.id === id) {
+          const done = turn.pendingFlush.resolve;
+          turn.pendingFlush = null;
+          done();
+        }
+        if (!turn.committed) this.handleEvents(turn, turn.detector.markStable());
+      });
+      asr.on('error', (err: Error) => {
+        console.warn(`[voice] Gradium ASR unavailable, using energy + Gemini fallback: ${err.message}`);
+        turn.asrUp = false;
+        turn.detector.setAsrAvailable(false);
+        turn.pendingFlush?.resolve();
+        turn.pendingFlush = null;
+      });
+      try {
+        asr.connect();
+      } catch (err) {
+        turn.asrUp = false;
+        turn.detector.setAsrAvailable(false);
+        console.warn('[voice] ASR connect failed', err);
+      }
+    }
+
+    this.send({ type: 'listening', turnId: turn.id });
+  }
+
+  private transcriptOf(turn: Turn): string {
+    return turn.words.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  private onAudio(data: Buffer) {
+    const turn = this.turn;
+    if (!turn || turn.committed || turn.closed) return;
+    const holder = { carry: turn.carry };
+    const frames = GradiumAsrStream.rechunk(holder, data);
+    turn.carry = holder.carry;
+    for (const frame of frames) {
+      if (turn.pcmBytes < MAX_TURN_PCM_BYTES) {
+        turn.pcm.push(frame);
+        turn.pcmBytes += frame.length;
+      }
+      if (turn.asrUp) turn.asr?.pushFrame(frame);
+      this.handleEvents(turn, turn.detector.pushFrame(pcm16Rms(frame)));
+      if (turn.committed || turn.closed) break;
+    }
+  }
+
+  private retarget(turn: Turn, npcId: NpcId) {
+    if (turn.npcId === npcId || turn.committed) return;
+    turn.npcId = npcId;
+    turn.preTts?.cancel();
+    turn.preTts = null;
+    this.cancelSpeculation(turn);
+  }
+
+  private handleEvents(turn: Turn, events: TurnEvent[]) {
+    for (const ev of events) {
+      if (turn.closed) return;
+      switch (ev.type) {
+        case 'speech_start':
+        case 'resumed':
+          turn.overseerAbort?.abort();
+          turn.overseerAbort = null;
+          this.send({ type: 'speech', turnId: turn.id });
+          break;
+        case 'soft_endpoint':
+          turn.softAt = Date.now();
+          if (turn.asrUp && turn.asr) turn.asr.flush();
+          // pay the ~400 ms TTS connect + setup now, not after the reply exists
+          if (!turn.muted && !turn.preTts && process.env.GRADIUM_API_KEY) {
+            try {
+              turn.preTts = new GradiumTtsStream(turn.npcId);
+              turn.preTts.on('error', () => undefined);
+            } catch {
+              turn.preTts = null;
+            }
+          }
+          this.send({ type: 'pause', turnId: turn.id });
+          // Consult the overseer right away (~300 ms before the flush returns). If the
+          // flush adds no words the version is unchanged and the verdict still counts.
+          if (turn.asrUp && turn.words.length > 0) {
+            const text = this.transcriptOf(turn);
+            // only for genuinely ambiguous text: dangling words ("...love your") are
+            // almost always mid-sentence, so don't spend a model call + TTS session on them
+            if (classifyTranscript(text) === 'ambiguous') {
+              this.runOverseer(turn, turn.detector.transcriptVersion, text);
+              this.startSpeculation(turn, text);
+            }
+          }
+          break;
+        case 'judge':
+          this.runOverseer(turn, ev.version, ev.transcript);
+          // speculatively start the character's answer while the overseer thinks
+          this.startSpeculation(turn, this.transcriptOf(turn));
+          break;
+        case 'commit':
+          void this.commitTurn(turn, ev.reason);
+          return;
+        case 'no_speech':
+          this.send({ type: 'no_speech', turnId: turn.id });
+          this.endTurn();
+          return;
+        default:
+          break;
+      }
+    }
+  }
+
+  private runOverseer(turn: Turn, version: number, transcript: string) {
+    if (turn.overseerVersion === version && turn.overseerAbort && !turn.overseerAbort.signal.aborted) return;
+    turn.overseerVersion = version;
+    turn.overseerAbort?.abort();
+    const abort = new AbortController();
+    turn.overseerAbort = abort;
+    turn.overseerCalls += 1;
+    const npc = turn.npcs[turn.npcId];
+    const lastNpcLine = npc?.dialogueHistory?.filter((m) => m.sender === 'npc').slice(-1)[0]?.text;
+    void judgeTurnCompletion({
+      transcript,
+      npcName: npc?.name || turn.npcId,
+      lastNpcLine,
+      signal: abort.signal,
+    }).then((verdict) => {
+      const verdictText = verdict
+        ? `${verdict.complete ? 'COMPLETE' : 'INCOMPLETE'} conf=${verdict.confidence.toFixed(2)} in ${verdict.latencyMs}ms`
+        : 'no verdict';
+      const status =
+        abort.signal.aborted && !turn.committed
+          ? 'aborted (player resumed)'
+          : turn.committed
+            ? `${verdictText} — arrived after the deterministic commit`
+            : verdictText;
+      console.log(`[voice] overseer (${OVERSEER_MODEL}) on "${transcript}": ${status}`);
+      if (abort.signal.aborted || turn.committed || turn.closed || !verdict) return;
+      if (verdict.confidence < OVERSEER_MIN_CONFIDENCE) return;
+      this.handleEvents(turn, turn.detector.overseerVerdict(version, verdict.complete));
+    });
+  }
+
+  // ------------------------------------------------------------ speculation
+  private startSpeculation(turn: Turn, transcript: string): Speculation | null {
+    if (!transcript) return null;
+    const existing = turn.speculation;
+    if (existing && existing.transcript === transcript && existing.npcId === turn.npcId) return existing;
+    this.cancelSpeculation(turn);
+
+    let tts: GradiumTtsStream | null = null;
+    if (!turn.muted && process.env.GRADIUM_API_KEY) {
+      if (turn.preTts && turn.preTts.npcId === turn.npcId && !turn.preTts.isFinished) {
+        tts = turn.preTts;
+        tts.removeAllListeners('error');
+      } else {
+        turn.preTts?.cancel();
+        try {
+          tts = new GradiumTtsStream(turn.npcId);
+        } catch {
+          tts = null;
+        }
+      }
+      turn.preTts = null;
+    }
+
+    const spec: Speculation = {
+      transcript,
+      npcId: turn.npcId,
+      abort: new AbortController(),
+      tts,
+      committed: false,
+      replyText: null,
+      bufferedAudio: [],
+      ttsEnded: false,
+      fallbackUrl: null,
+      result: null,
+      error: null,
+      startedAt: Date.now(),
+      replyAt: null,
+      firstAudioAt: null,
+    };
+    turn.speculation = spec;
+
+    const live = () => turn.speculation === spec && !turn.closed && !spec.abort.signal.aborted;
+
+    if (tts) {
+      tts.on('audio', (chunk: Buffer) => {
+        if (!live()) return;
+        if (spec.firstAudioAt === null) spec.firstAudioAt = Date.now();
+        if (spec.committed) this.sendAudio(turn.id, chunk);
+        else spec.bufferedAudio.push(chunk);
+      });
+      tts.on('end', () => {
+        if (!live()) return;
+        spec.ttsEnded = true;
+        if (spec.committed) {
+          this.send({ type: 'tts_end', turnId: turn.id });
+          this.maybeFinish(turn, spec);
+        }
+      });
+      tts.on('error', (err: Error) => {
+        if (!live()) return;
+        console.warn(`[voice] Gradium TTS failed, falling back to Gemini TTS: ${err.message}`);
+        spec.tts = null;
+        if (spec.replyText) void this.geminiTtsFallback(turn, spec, spec.replyText);
+      });
+    }
+
+    evaluateNpcInteraction({
+      worldState: turn.worldState,
+      npcs: turn.npcs,
+      targetNpcId: spec.npcId,
+      playerMessage: transcript.slice(0, 600),
+      signal: spec.abort.signal,
+      onReply: (reply) => {
+        if (!live()) return;
+        spec.replyText = reply;
+        spec.replyAt = Date.now();
+        if (spec.committed) this.send({ type: 'reply_text', turnId: turn.id, npcId: spec.npcId, text: reply });
+        if (spec.tts) spec.tts.speak(reply);
+        else if (!turn.muted) void this.geminiTtsFallback(turn, spec, reply);
+      },
+    })
+      .then((result) => {
+        if (!live()) return;
+        spec.result = result;
+        if (spec.committed) this.deliverResult(turn, spec);
+      })
+      .catch((err: unknown) => {
+        if (!live()) return;
+        spec.error = err instanceof Error ? err.message : 'Character engine failed.';
+        spec.tts?.cancel();
+        spec.tts = null;
+        if (spec.committed) {
+          this.send({ type: 'error', turnId: turn.id, stage: 'reply', message: spec.error });
+          this.endTurn();
+        }
+      });
+
+    return spec;
+  }
+
+  private async geminiTtsFallback(turn: Turn, spec: Speculation, text: string) {
+    try {
+      const url = await synthesizeWithGemini(text, spec.npcId);
+      if (turn.speculation !== spec || spec.abort.signal.aborted) return;
+      spec.fallbackUrl = url;
+      spec.ttsEnded = true;
+      if (spec.committed) {
+        this.send({ type: 'tts_fallback', turnId: turn.id, audioDataUrl: url });
+        this.maybeFinish(turn, spec);
+      }
+    } catch {
+      spec.ttsEnded = true;
+      if (spec.committed) {
+        this.send({ type: 'tts_end', turnId: turn.id });
+        this.maybeFinish(turn, spec);
+      }
+    }
+  }
+
+  private cancelSpeculation(turn: Turn) {
+    const spec = turn.speculation;
+    if (!spec || spec.committed) return;
+    spec.abort.abort();
+    spec.tts?.cancel();
+    turn.speculation = null;
+  }
+
+  private deliverResult(turn: Turn, spec: Speculation) {
+    if (!spec.result) return;
+    this.send({
+      type: 'result',
+      turnId: turn.id,
+      npcId: spec.npcId,
+      transcript: spec.transcript,
+      data: spec.result,
+    });
+    this.maybeFinish(turn, spec);
+  }
+
+  /** Turn is fully done once both the state result and the audio are out. */
+  private maybeFinish(turn: Turn, spec: Speculation) {
+    const audioDone = turn.muted || spec.ttsEnded || (!spec.tts && !spec.fallbackUrl && spec.replyText === null);
+    if (!spec.result || !audioDone) return;
+    const commitAt = turn.commitAt ?? spec.startedAt;
+    const metrics = {
+      type: 'metrics',
+      turnId: turn.id,
+      model: CHARACTER_MODEL,
+      overseerModel: OVERSEER_MODEL,
+      overseerCalls: turn.overseerCalls,
+      speculativeHeadStartMs: Math.max(0, commitAt - spec.startedAt),
+      commitToReplyTextMs: spec.replyAt ? Math.max(0, spec.replyAt - commitAt) : null,
+      commitToFirstAudioMs: spec.firstAudioAt ? Math.max(0, spec.firstAudioAt - commitAt) : null,
+      pauseToCommitMs: turn.softAt ? Math.max(0, commitAt - turn.softAt) : null,
+    };
+    this.send(metrics);
+    console.log(
+      `[voice] turn ${turn.id} → ${spec.npcId}: pause→commit ${metrics.pauseToCommitMs ?? '-'}ms, ` +
+        `commit→first audio ${metrics.commitToFirstAudioMs ?? '-'}ms, head start ${metrics.speculativeHeadStartMs}ms, ` +
+        `overseer calls ${metrics.overseerCalls}`
+    );
+    turn.speculation = null;
+    this.endTurn();
+  }
+
+  // ----------------------------------------------------------------- commit
+  private finalFlush(turn: Turn): Promise<void> {
+    if (!turn.asrUp || !turn.asr?.isReady) return Promise.resolve();
+    if (turn.flushedWordCount === turn.words.length && turn.softAt !== null) return Promise.resolve();
+    return new Promise((resolve) => {
+      const id = turn.asr!.flush();
+      const timer = setTimeout(() => {
+        if (turn.pendingFlush?.id === id) turn.pendingFlush = null;
+        resolve();
+      }, FINAL_FLUSH_WAIT_MS);
+      turn.pendingFlush = {
+        id,
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+      };
+    });
+  }
+
+  private async commitTurn(turn: Turn, reason: CommitReason) {
+    if (turn.committed) return;
+    turn.committed = true;
+    turn.commitAt = Date.now();
+
+    await this.finalFlush(turn);
+    turn.asr?.close();
+    let transcript = this.transcriptOf(turn);
+
+    if (!transcript && turn.pcmBytes > 24000) {
+      // Gradium unavailable (or heard nothing): transcribe the buffered audio with Gemini
+      try {
+        transcript = await transcribeWithGemini(Buffer.concat(turn.pcm));
+      } catch (err) {
+        console.warn('[voice] Gemini transcription fallback failed', err);
+      }
+    }
+    if (turn.closed) return;
+    if (!transcript) {
+      this.send({ type: 'no_speech', turnId: turn.id });
+      this.endTurn();
+      return;
+    }
+
+    this.send({ type: 'turn_end', turnId: turn.id, transcript, reason, npcId: turn.npcId });
+
+    let spec = turn.speculation;
+    if (!spec || spec.transcript !== transcript || spec.npcId !== turn.npcId) {
+      spec = this.startSpeculation(turn, transcript);
+    }
+    if (!spec) return;
+    spec.committed = true;
+    turn.preTts?.cancel();
+    turn.preTts = null;
+
+    if (!turn.muted) this.send({ type: 'tts_start', turnId: turn.id, sampleRate: TTS_SAMPLE_RATE });
+    if (spec.replyText) this.send({ type: 'reply_text', turnId: turn.id, npcId: spec.npcId, text: spec.replyText });
+    for (const chunk of spec.bufferedAudio) this.sendAudio(turn.id, chunk);
+    spec.bufferedAudio = [];
+    if (spec.fallbackUrl) this.send({ type: 'tts_fallback', turnId: turn.id, audioDataUrl: spec.fallbackUrl });
+    if (spec.error) {
+      this.send({ type: 'error', turnId: turn.id, stage: 'reply', message: spec.error });
+      this.endTurn();
+      return;
+    }
+    if (spec.ttsEnded && !turn.muted) this.send({ type: 'tts_end', turnId: turn.id });
+    if (spec.result) {
+      this.deliverResult(turn, spec);
+      return;
+    }
+
+    // Mask model latency with a short in-character filler if the answer is slow.
+    if (!turn.muted) {
+      const committedSpec = spec;
+      setTimeout(() => {
+        if (turn.closed || turn.speculation !== committedSpec) return;
+        if (committedSpec.firstAudioAt !== null || committedSpec.fallbackUrl) return;
+        const lines = FILLER_LINES[committedSpec.npcId];
+        const pcm = fillerCache.get(`${committedSpec.npcId}:${turn.fillerIndex % lines.length}`);
+        if (pcm) this.sendAudio(turn.id, pcm);
+      }, FILLER_DELAY_MS);
+    }
+  }
+
+  private endTurn() {
+    const turn = this.turn;
+    if (!turn) return;
+    turn.closed = true;
+    activeTurns = Math.max(0, activeTurns - 1);
+    turn.overseerAbort?.abort();
+    turn.asr?.close();
+    turn.preTts?.cancel();
+    const spec = turn.speculation;
+    if (spec) {
+      spec.abort.abort();
+      spec.tts?.cancel();
+    }
+    turn.pendingFlush?.resolve();
+    this.turn = null;
+  }
+
+  // ------------------------------------------------------- one-off speech
+  private speakLine(id: number, npcId: NpcId, text: string) {
+    if (!VALID_NPCS.includes(npcId) || !text.trim()) return;
+    this.speakJob?.tts.cancel();
+    const clean = text.trim().slice(0, 600);
+    const fallback = async () => {
+      try {
+        const url = await synthesizeWithGemini(clean, npcId);
+        if (this.speakJob?.id === id || this.speakJob === null) {
+          this.send({ type: 'tts_fallback', turnId: id, audioDataUrl: url });
+        }
+      } catch {
+        this.send({ type: 'tts_end', turnId: id });
+      }
+    };
+    if (!process.env.GRADIUM_API_KEY) {
+      void fallback();
+      return;
+    }
+    const tts = new GradiumTtsStream(npcId);
+    this.speakJob = { id, tts };
+    this.send({ type: 'tts_start', turnId: id, sampleRate: TTS_SAMPLE_RATE });
+    tts.on('audio', (chunk: Buffer) => this.sendAudio(id, chunk));
+    tts.on('end', () => {
+      this.send({ type: 'tts_end', turnId: id });
+      if (this.speakJob?.tts === tts) this.speakJob = null;
+    });
+    tts.on('error', () => {
+      if (this.speakJob?.tts === tts) this.speakJob = null;
+      void fallback();
+    });
+    tts.speak(clean);
+  }
+}
+
+export const LIVE_VOICE_PATH = '/api/voice/live';
+
+/** Attach the live voice WebSocket to the HTTP server (only our path is upgraded). */
+export function attachLiveVoice(server: Server): void {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
+  setTimeout(() => void warmFillers(), 1500).unref();
+  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const pathname = (req.url || '').split('?')[0];
+    if (pathname !== LIVE_VOICE_PATH) return; // leave other upgrades (e.g. Vite HMR) alone
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      new LiveVoiceConnection(ws);
+    });
+  });
+}

@@ -1,0 +1,109 @@
+{
+  "version": 1795895013819,
+  "createdAt": "2026-11-28T19:43:33.819Z",
+  "model": "gemini-4-neon",
+  "artDirection": "Meridian Trust transitions visually from warm, welcoming public hospitality to cold, gleaming high-security absurdity. Public and staff rooms use approachable mid-tone sandstone, artisanal sage, and corporate lavender walls so the dark-ink sticker cutouts pop cleanly, while restricted areas cool down into dim server-closet teal and brushed titanium steel before erupting into deep royal emerald and bullion gold inside the vault. Every character owns a distinct silhouette and signature colour—navy-and-brass Barney, magenta-clad Chloe, olive-hoodie Milo, and glossy white-and-cyan A.U.R.A.—ensuring instant readability on every stage. Props are chunky, high-contrast everyday startup and banking objects rendered clean enough to read clearly at icon size.",
+  "characters": {
+    "barney": {
+      "visualKey": "A stocky middle-aged man with slicked-back brown hair, a brown handlebar mustache, a navy security jacket with brass buttons, khaki pants, and brown boots, holding a crusty round sourdough loaf",
+      "prompt": "A stocky middle-aged man with slicked-back brown hair, a brown handlebar mustache, a navy security jacket with brass buttons, khaki pants, and brown boots, holding a crusty round sourdough loaf, standing proudly, full body, front view."
+    },
+    "chloe": {
+      "visualKey": "A tall slim woman in her early thirties with a sharp platinum-blonde bob and tortoiseshell glasses, wearing a tailored magenta blazer, cream turtleneck, black trousers, and white sneakers, holding an iced green matcha cup",
+      "prompt": "A tall slim woman in her early thirties with a sharp platinum-blonde bob and tortoiseshell glasses, wearing a tailored magenta blazer, cream turtleneck, black trousers, and white sneakers, holding an iced green matcha cup, standing confidently, full body, front view."
+    },
+    "milo": {
+      "visualKey": "A thin young man with messy black hair and wire-rimmed glasses, wearing an oversized olive-green hoodie, charcoal cargo pants, orange canvas sneakers, and a lanyard, clutching a tall glass jar of dark iced coffee",
+      "prompt": "A thin young man with messy black hair and wire-rimmed glasses, wearing an oversized olive-green hoodie, charcoal cargo pants, orange canvas sneakers, and a lanyard, clutching a tall glass jar of dark iced coffee, slouching slightly, full body, front view."
+    },
+    "aura": {
+      "visualKey": "A sleek glossy white cylindrical wheeled service robot with silver metallic trim, a round dark glass front screen showing two glowing cyan oval eyes, and a small red dome light on top",
+      "prompt": "A friendly glossy white toy robot with silver metallic trim, a round dark glass screen face showing two glowing cyan oval eyes, small white arms, and a small red dome light on top, upright, front view."
+    }
+  },
+  "rooms": {
+    "lobby": {
+      "mood": "Pomposity wrapped in warm marble, velvet ropes, and fresh-baked sourdough pride.",
+      "wallColor": "#D4B48C",
+      "floorColor": "#8B7765",
+      "accentColor": "#8E2938",
+      "prompt": "A grand cream marble security reception podium flanked by two polished brass stanchions with burgundy velvet ropes on a stepped stone base, front view."
+    },
+    "breakroom": {
+      "mood": "Over-engineered artisanal cafe humming with dangerously pressurized oat milk.",
+      "wallColor": "#7EA89A",
+      "floorColor": "#5C4438",
+      "accentColor": "#D66B2C",
+      "prompt": "An oversized gleaming chrome commercial espresso machine with brass steam wands, copper pressure gauges, and stacked white ceramic mugs resting on a wooden kitchen counter, front view."
+    },
+    "vp_office": {
+      "mood": "Polished Silicon Valley ego shrine drenched in executive wellness perks.",
+      "wallColor": "#8D86A6",
+      "floorColor": "#564946",
+      "accentColor": "#D44A7B",
+      "prompt": "A glossy white and brass executive desk with a tall magenta leather swivel chair behind it, topped with a wide silver computer monitor, golden trophy cups, a lavender desk lamp, and a potted green plant, front view."
+    },
+    "server_closet": {
+      "mood": "Cramped caffeinated chaos held together by rainbow cables and sheer willpower.",
+      "wallColor": "#4B6C7D",
+      "floorColor": "#36424A",
+      "accentColor": "#76C94E",
+      "prompt": "A tall black metal computer server rack cabinet packed with blinking green and amber indicator lights, tangled colourful patch cables, and strips of silver duct tape, front view."
+    },
+    "antechamber": {
+      "mood": "Frosty reinforced titanium vestibule under polite robotic surveillance.",
+      "wallColor": "#5B6D7E",
+      "floorColor": "#3B444D",
+      "accentColor": "#2BC8CE",
+      "prompt": "A heavy brushed-titanium security doorway framed by glowing cyan light strips and two compact steel security cameras mounted above the thick metallic arch, front view."
+    },
+    "vault": {
+      "mood": "Gleaming absurd opulence where classic gold bars meet glowing digital wealth.",
+      "wallColor": "#2E5E59",
+      "floorColor": "#2E3A3D",
+      "accentColor": "#E6B830",
+      "prompt": "A massive circular brushed-steel bank vault door with a heavy brass spoke wheel, thick steel locking bolts, and stacked gold bullion bars peeking behind it, front view."
+    }
+  },
+  "props": {
+    "inspect_visitor_log": {
+      "prompt": "A sleek silver tablet computer inside a thick navy rubber protective case with a glowing pale blue glass screen, three-quarter front view."
+    },
+    "squeeze_sourdough": {
+      "prompt": "A plump golden-brown round artisanal sourdough bread loaf with a crusty flour-dusted top and deep scored ridges, front view."
+    },
+    "sabotage_espresso": {
+      "prompt": "A gleaming brass industrial pressure valve with a bright red metal wheel handle surrounded by puffs of frothy white oat milk foam, front view."
+    },
+    "grab_coldbrew": {
+      "prompt": "A tall clear glass mason jar filled with dark iced cold brew coffee, condensation droplets, ice cubes, and a striped straw, front view."
+    },
+    "clone_vp_keycard": {
+      "prompt": "A glossy gold metallic electronic access keycard with a glowing turquoise chip attached to a magenta woven fabric lanyard, front view."
+    },
+    "spin_peloton": {
+      "prompt": "A sleek matte-black indoor stationary exercise bicycle with bright red resistance knobs, a slim leather saddle, and a mounted dark screen, side view."
+    },
+    "pull_patch_cable": {
+      "prompt": "A thick coiled bundle of bright rainbow-coloured braided ethernet network cables with clear plastic plugs at the loose ends, front view."
+    },
+    "read_sticky_notes": {
+      "prompt": "A messy overlapping fan of bright yellow, neon pink, and lime green square paper sticky notes with curled edges, front view."
+    },
+    "trigger_compliance_audit": {
+      "prompt": "A crisp manila folder overflowing with neatly clipped white paper documents, a shiny gold wax seal, and a bright red ribbon tab, front view."
+    },
+    "wave_espresso_cup": {
+      "prompt": "A small white porcelain espresso cup overflowing with a tall mound of thick frothy white milk foam resting on a matching saucer, front view."
+    },
+    "bag_the_loot": {
+      "prompt": "An open sturdy beige canvas tote bag stuffed to the brim with gleaming stacked gold bullion bars and glowing metallic USB drives, front view."
+    }
+  },
+  "keyArt": {
+    "prompt": "A massive circular polished steel and brass bank vault door with a white porcelain espresso cup overflowing with frothy white foam perched on the heavy spoke handle, front view."
+  },
+  "openingScene": {
+    "prompt": "A crusty golden-brown round sourdough loaf dusted with white flour, displayed under a tall clear glass cake dome on an ornate polished brass pedestal stand draped with a deep red velvet cloth, three-quarter view."
+  }
+}

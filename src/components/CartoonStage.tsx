@@ -22,6 +22,9 @@ import {
   RoomState,
   StoryboardFrame,
 } from '../types/game';
+import { propArt } from '../data/bankScenario';
+import { stageBackground, useRoomPalettes } from '../hooks/useWorldArt';
+import { ScenePanel } from './ScenePanel';
 
 interface CartoonStageProps {
   rooms: Record<RoomId, RoomState>;
@@ -59,6 +62,8 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
   onOpenStoryboard,
 }) => {
   const [backdropFailed, setBackdropFailed] = useState<Record<string, boolean>>({});
+  const [artFailed, setArtFailed] = useState<Record<string, boolean>>({});
+  const palettes = useRoomPalettes();
   const currentRoom = rooms[playerRoomId];
   const allRooms = Object.values(rooms);
   const allNpcs = Object.values(npcs);
@@ -100,21 +105,26 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
             exit={{ opacity: 0.4 }}
             transition={{ duration: 0.22 }}
             className="absolute inset-0"
+            style={{ background: stageBackground(palettes[currentRoom.id]) }}
           >
-            {!backdropFailed[currentRoom.id] ? (
+            {/* Painted comic stage (art-director palette) with the room's F13 set piece on the floor line */}
+            <div className="stage-halftone absolute inset-0" aria-hidden="true" />
+            <div
+              className="absolute inset-x-0 top-[64%] h-[4px]"
+              style={{ background: palettes[currentRoom.id].accent }}
+              aria-hidden="true"
+            />
+            {!backdropFailed[currentRoom.id] && (
               <img
                 src={currentRoom.backdropUrl}
                 alt={currentRoom.name}
-                referrerPolicy="no-referrer"
                 onError={() =>
                   setBackdropFailed((prev) => ({ ...prev, [currentRoom.id]: true }))
                 }
-                className="h-full w-full object-cover"
+                className="f13-ink absolute bottom-[34%] left-1/2 h-[58%] w-auto max-w-[70%] -translate-x-1/2 object-contain object-bottom"
               />
-            ) : (
-              <div className="h-full w-full bg-gradient-to-br from-[#1E2742] to-[#101627]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0B1020]/90 via-[#0B1020]/20 to-[#0B1020]/60" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B1020]/75 via-transparent via-40% to-[#0B1020]/10" />
           </motion.div>
         </AnimatePresence>
 
@@ -236,25 +246,15 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
                 <div className="flex h-full w-full items-center justify-center">
                   <Sparkles className="h-4 w-4 animate-spin text-amber-400" />
                 </div>
-              ) : latestScene.imageUrl ? (
-                <img
-                  src={latestScene.imageUrl}
-                  alt={latestScene.title}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              ) : latestScene.svgMarkup ? (
-                <div
-                  className="h-full w-full [&>svg]:h-full [&>svg]:w-full [&>svg]:object-cover"
-                  dangerouslySetInnerHTML={{ __html: latestScene.svgMarkup }}
-                />
-              ) : null}
+              ) : (
+                <ScenePanel frame={latestScene} compact />
+              )}
             </div>
             <div className="min-w-0 max-w-[190px]">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
                 <Film className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>
-                  {latestScene.sourceEngine === 'f13' ? 'F13 Scene Gag' : 'Live Gag'} · #{totalFrames}
+                  F13 Scene Gag · #{totalFrames}
                 </span>
               </div>
               <p className="truncate text-xs font-bold text-white">{latestScene.title}</p>
@@ -272,7 +272,17 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
             title={prop.comedyTooltip}
             className="comic-btn absolute z-20 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 whitespace-nowrap"
           >
-            <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {artFailed[prop.id] ? (
+              <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <img
+                src={propArt(prop.id)}
+                alt=""
+                aria-hidden="true"
+                onError={() => setArtFailed((prev) => ({ ...prev, [prop.id]: true }))}
+                className="f13-ink-sm -my-3 h-10 w-12 shrink-0 object-contain"
+              />
+            )}
             <span>
               [{prop.hotkey}] {prop.label}
             </span>
@@ -314,21 +324,27 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
                       : npc.mood}
                 </span>
 
-                {/* Expressive Character Avatar */}
-                <div
-                  className={`relative h-28 w-28 overflow-hidden rounded-2xl border-[3px] shadow-[0_6px_0_#0F172A] transition-transform group-hover:scale-105 ${
-                    isSelected ? 'border-amber-400 ring-4 ring-amber-400/30' : 'border-slate-950'
-                  }`}
-                >
-                  <img
-                    src={npc.portraitUrl}
-                    alt={npc.name}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
+                {/* F13 character cutout (ink-sticker finish), spotlit when selected */}
+                <div className="relative h-60 w-72 transition-transform group-hover:scale-105">
+                  {isSelected && (
+                    <span
+                      className="absolute inset-x-10 bottom-0 h-12 rounded-[50%] bg-amber-300/60 blur-lg"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {artFailed[npc.id] ? (
+                    <div className="absolute inset-x-12 bottom-0 top-6 rounded-2xl border-[3px] border-slate-950 bg-[#1E2742]" />
+                  ) : (
+                    <img
+                      src={npc.portraitUrl}
+                      alt={npc.name}
+                      onError={() => setArtFailed((prev) => ({ ...prev, [npc.id]: true }))}
+                      className="f13-ink relative h-full w-full object-contain object-bottom"
+                    />
+                  )}
                   {npc.suspicion >= 65 && (
                     <span
-                      className="absolute right-1.5 top-1.5 text-lg"
+                      className="absolute right-8 top-2 text-2xl"
                       aria-hidden="true"
                     >
                       💦

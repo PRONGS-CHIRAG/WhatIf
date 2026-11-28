@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "skills": {
+    "chdb-datastore": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/chdb-datastore/SKILL.md",
+      "computedHash": "2063eea3c9749b2270bb7b3cf90f4e300c3112bee1e8d6f86dcbc8e9e333f4aa"
+    },
+    "chdb-sql": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/chdb-sql/SKILL.md",
+      "computedHash": "19bec254df93c089ac3114d32566c9422abb99d2b660930350ed44536a0e5e43"
+    },
+    "clickhouse-architecture-advisor": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/clickhouse-architecture-advisor/SKILL.md",
+      "computedHash": "f2bd13f9792590894cf126875db23775e92da3514799baad84abe9a91002105d"
+    },
+    "clickhouse-best-practices": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/clickhouse-best-practices/SKILL.md",
+      "computedHash": "9f89e345eca543aa85077b886f84bdc4c984fead28673a48319e354e29d9dacd"
+    },
+    "clickhouse-js-node-coding": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/clickhouse-js-node-coding/SKILL.md",
+      "computedHash": "920f1cc14f8e28ffe18a9f4cbb51716ecb8acd14e988bab1c54b3935f2cfc34e"
+    },
+    "clickhouse-js-node-rowbinary": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/clickhouse-js-node-rowbinary/SKILL.md",
+      "computedHash": "8d9b640b0080170aa24e581e416f9ef8158002e4e0a4769df586521861daf29b"
+    },
+    "clickhouse-js-node-troubleshooting": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/clickhouse-js-node-troubleshooting/SKILL.md",
+      "computedHash": "f0bc141ebe6ed7660815460135db01a1e68ff22780194c46260de73f805e1eda"
+    },
+    "clickhouse-managed-postgres-rca": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/clickhouse-managed-postgres-rca/SKILL.md",
+      "computedHash": "bedf54c6af66d48ef5326c628d0b109ca83386d95ead3c99da72c4ccfa4c0ed8"
+    },
+    "clickstack-otel-collector": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/clickstack-otel-collector/SKILL.md",
+      "computedHash": "62f704ee5f7494a220a148ba520496bab8847f4a001ac8442529e34cb0223317"
+    },
+    "infra-clickhouse": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/infra-clickhouse/SKILL.md",
+      "computedHash": "764bcb680fed75cf10244eae679a9fb408ff82edcf9b7126c6f220ab881ba864"
+    },
+    "infra-postgres": {
+      "source": "ClickHouse/agent-skills",
+      "commit": "0d6915c5bfff79282e40e424394e9691cafd488d",
+      "sourceType": "github",
+      "skillPath": "skills/infra-postgres/SKILL.md",
+      "computedHash": "ba7547ea50872cf9a3f309bda83898161c2aa95c4932a9cf88679a6ecdf7158d"
+    }
+  }
+}

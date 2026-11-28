@@ -6,12 +6,16 @@ import { fileURLToPath } from 'url';
 import { evaluateNpcInteraction } from './server/aiEngine.js';
 import { synthesizeNpcVoice, transcribePlayerVoice } from './server/gradium.js';
 import { generateHeistVisual } from './server/visuals.js';
-import { NpcId } from './src/types/game.js';
+import { ensureWorld, WORLD_DIR } from './server/art/worldBuilder.js';
+import { F13Error } from './server/art/f13Client.js';
+import { attachLiveVoice } from './server/voice/liveSession.js';
+import { NpcId, RoomId } from './src/types/game.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const VALID_NPCS: NpcId[] = ['barney', 'chloe', 'milo', 'aura'];
+const VALID_ROOMS: RoomId[] = ['lobby', 'breakroom', 'vp_office', 'server_closet', 'antechamber', 'vault'];
 
 async function startServer() {
   const app = express();
@@ -91,23 +95,29 @@ async function startServer() {
 
   app.post('/api/visuals/generate', async (req, res) => {
     try {
-      const { prompt, title } = req.body ?? {};
+      const { prompt, title, roomId, npcId } = req.body ?? {};
       if (typeof prompt !== 'string' || !prompt.trim()) {
         res.status(400).json({ error: 'Visual prompt is required.' });
         return;
       }
 
-      const result = await generateHeistVisual(
-        prompt.trim().slice(0, 500),
-        typeof title === 'string' && title.trim() ? title.trim().slice(0, 80) : 'Live Scene'
-      );
+      const result = await generateHeistVisual({
+        brief: prompt.trim().slice(0, 500),
+        title: typeof title === 'string' && title.trim() ? title.trim().slice(0, 80) : 'Live Scene',
+        roomId: VALID_ROOMS.includes(roomId) ? roomId : 'lobby',
+        focusNpcId: VALID_NPCS.includes(npcId) ? npcId : null,
+      });
 
       res.json(result);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to generate scene visual.';
-      res.status(500).json({ error: message });
+      const status = error instanceof F13Error && error.code === 'key_expired' ? 503 : 500;
+      res.status(status).json({ error: message });
     }
   });
+
+  // F13 world art (characters, rooms, props) built by the art pipeline
+  app.use('/world', express.static(WORLD_DIR, { maxAge: '1h' }));
 
   app.use('/src/assets', express.static(path.resolve(__dirname, 'src/assets')));
 
@@ -128,9 +138,15 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`VaultBreach game server running on http://localhost:${PORT}`);
   });
+  attachLiveVoice(httpServer);
+
+  // Generate any missing world art in the background (master → reviewer → F13).
+  if (process.env.F13_API_KEY && process.env.GEMINI_API_KEY && process.env.WORLD_AUTOBUILD !== '0') {
+    ensureWorld().catch((err) => console.warn(`[art] world build stopped: ${err instanceof Error ? err.message : err}`));
+  }
 }
 
 startServer();

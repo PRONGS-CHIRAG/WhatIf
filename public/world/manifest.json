@@ -1,0 +1,488 @@
+{
+  "bibleVersion": 1795895013819,
+  "assets": {
+    "npc-barney": {
+      "id": "npc-barney",
+      "kind": "character",
+      "file": "npc-barney.svg",
+      "url": "/world/npc-barney.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A stocky middle-aged man with slicked-back brown hair, a brown handlebar mustache, a navy security jacket with brass buttons, khaki pants, and brown boots, holding a crusty round sourdough loaf, standing proudly, full body, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A stocky middle-aged man with slicked-back brown hair, a brown handlebar mustache, a navy security jacket with brass buttons, khaki pants, and brown boots, holding a crusty round sourdough loaf, standing proudly, full body, front view."
+      },
+      "f13Ms": 12447,
+      "generatedAt": "2026-11-28T19:43:48.287Z"
+    },
+    "npc-chloe": {
+      "id": "npc-chloe",
+      "kind": "character",
+      "file": "npc-chloe.svg",
+      "url": "/world/npc-chloe.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A tall slim woman in her early thirties with a sharp platinum-blonde bob and tortoiseshell glasses, wearing a tailored magenta blazer, cream turtleneck, black trousers, and white sneakers, holding an iced green matcha cup, standing confidently, full body, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A tall slim woman in her early thirties with a sharp platinum-blonde bob and tortoiseshell glasses, wearing a tailored magenta blazer, cream turtleneck, black trousers, and white sneakers, holding an iced green matcha cup, standing confidently, full body, front view."
+      },
+      "f13Ms": 13720,
+      "generatedAt": "2026-11-28T19:43:49.891Z"
+    },
+    "npc-aura": {
+      "id": "npc-aura",
+      "kind": "character",
+      "file": "npc-aura.svg",
+      "url": "/world/npc-aura.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A friendly glossy white toy robot with silver metallic trim, a round dark glass screen face showing two glowing cyan oval eyes, small white arms, and a small red dome light on top, upright, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A friendly glossy white toy robot with silver metallic trim, a round dark glass screen face showing two glowing cyan oval eyes, small white arms, and a small red dome light on top, upright, front view."
+      },
+      "f13Ms": 17364,
+      "generatedAt": "2026-11-28T19:54:11.048Z"
+    },
+    "npc-milo": {
+      "id": "npc-milo",
+      "kind": "character",
+      "file": "npc-milo.svg",
+      "url": "/world/npc-milo.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A thin young man with messy black hair and wire-rimmed glasses, wearing an oversized olive-green hoodie, charcoal cargo pants, orange canvas sneakers, and a lanyard, clutching a tall glass jar of dark iced coffee, slouching slightly, full body, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A thin young man with messy black hair and wire-rimmed glasses, wearing an oversized olive-green hoodie, charcoal cargo pants, orange canvas sneakers, and a lanyard, clutching a tall glass jar of dark iced coffee, slouching slightly, full body, front view."
+      },
+      "f13Ms": 33237,
+      "generatedAt": "2026-11-28T19:44:10.127Z"
+    },
+    "room-lobby": {
+      "id": "room-lobby",
+      "kind": "room",
+      "file": "room-lobby.svg",
+      "url": "/world/room-lobby.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A grand cream marble security reception podium flanked by two polished brass stanchions with burgundy velvet ropes on a stepped stone base, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A grand cream marble security reception podium flanked by two polished brass stanchions with burgundy velvet ropes on a stepped stone base, front view."
+      },
+      "f13Ms": 26009,
+      "generatedAt": "2026-11-28T19:44:17.165Z"
+    },
+    "room-breakroom": {
+      "id": "room-breakroom",
+      "kind": "room",
+      "file": "room-breakroom.svg",
+      "url": "/world/room-breakroom.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "An oversized gleaming chrome commercial espresso machine with brass steam wands, copper pressure gauges, and stacked white ceramic mugs resting on a wooden kitchen counter, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "An oversized gleaming chrome commercial espresso machine with brass steam wands, copper pressure gauges, and stacked white ceramic mugs resting on a wooden kitchen counter, front view."
+      },
+      "f13Ms": 32719,
+      "generatedAt": "2026-11-28T19:44:25.162Z"
+    },
+    "room-vp_office": {
+      "id": "room-vp_office",
+      "kind": "room",
+      "file": "room-vp_office.svg",
+      "url": "/world/room-vp_office.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A glossy white and brass executive desk with a tall magenta leather swivel chair behind it, topped with a wide silver computer monitor, golden trophy cups, a lavender desk lamp, and a potted green plant, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A glossy white and brass executive desk with a tall magenta leather swivel chair behind it, topped with a wide silver computer monitor, golden trophy cups, a lavender desk lamp, and a potted green plant, front view."
+      },
+      "f13Ms": 12823,
+      "generatedAt": "2026-11-28T19:54:07.812Z"
+    },
+    "room-antechamber": {
+      "id": "room-antechamber",
+      "kind": "room",
+      "file": "room-antechamber.svg",
+      "url": "/world/room-antechamber.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A heavy brushed-titanium security doorway framed by glowing cyan light strips and two compact steel security cameras mounted above the thick metallic arch, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A heavy brushed-titanium security doorway framed by glowing cyan light strips and two compact steel security cameras mounted above the thick metallic arch, front view."
+      },
+      "f13Ms": 9658,
+      "generatedAt": "2026-11-28T19:44:41.754Z"
+    },
+    "room-server_closet": {
+      "id": "room-server_closet",
+      "kind": "room",
+      "file": "room-server_closet.svg",
+      "url": "/world/room-server_closet.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A tall black metal computer server rack cabinet packed with blinking green and amber indicator lights, tangled colourful patch cables, and strips of silver duct tape, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A tall black metal computer server rack cabinet packed with blinking green and amber indicator lights, tangled colourful patch cables, and strips of silver duct tape, front view."
+      },
+      "f13Ms": 11303,
+      "generatedAt": "2026-11-28T19:44:43.881Z"
+    },
+    "prop-inspect_visitor_log": {
+      "id": "prop-inspect_visitor_log",
+      "kind": "prop",
+      "file": "prop-inspect_visitor_log.svg",
+      "url": "/world/prop-inspect_visitor_log.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A sleek silver tablet computer inside a thick navy rubber protective case with a glowing pale blue glass screen, three-quarter front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A sleek silver tablet computer inside a thick navy rubber protective case with a glowing pale blue glass screen, three-quarter front view."
+      },
+      "f13Ms": 22043,
+      "generatedAt": "2026-11-28T19:44:55.264Z"
+    },
+    "room-vault": {
+      "id": "room-vault",
+      "kind": "room",
+      "file": "room-vault.svg",
+      "url": "/world/room-vault.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A massive circular brushed-steel bank vault door with a heavy brass spoke wheel, thick steel locking bolts, and stacked gold bullion bars peeking behind it, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A massive circular brushed-steel bank vault door with a heavy brass spoke wheel, thick steel locking bolts, and stacked gold bullion bars peeking behind it, front view."
+      },
+      "f13Ms": 23665,
+      "generatedAt": "2026-11-28T19:44:56.564Z"
+    },
+    "prop-squeeze_sourdough": {
+      "id": "prop-squeeze_sourdough",
+      "kind": "prop",
+      "file": "prop-squeeze_sourdough.svg",
+      "url": "/world/prop-squeeze_sourdough.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A plump golden-brown round artisanal sourdough bread loaf with a crusty flour-dusted top and deep scored ridges, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A plump golden-brown round artisanal sourdough bread loaf with a crusty flour-dusted top and deep scored ridges, front view."
+      },
+      "f13Ms": 34100,
+      "generatedAt": "2026-11-28T19:45:17.740Z"
+    },
+    "prop-sabotage_espresso": {
+      "id": "prop-sabotage_espresso",
+      "kind": "prop",
+      "file": "prop-sabotage_espresso.svg",
+      "url": "/world/prop-sabotage_espresso.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A gleaming brass industrial pressure valve with a bright red metal wheel handle surrounded by puffs of frothy white oat milk foam, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A gleaming brass industrial pressure valve with a bright red metal wheel handle surrounded by puffs of frothy white oat milk foam, front view."
+      },
+      "f13Ms": 36696,
+      "generatedAt": "2026-11-28T19:45:23.027Z"
+    },
+    "prop-grab_coldbrew": {
+      "id": "prop-grab_coldbrew",
+      "kind": "prop",
+      "file": "prop-grab_coldbrew.svg",
+      "url": "/world/prop-grab_coldbrew.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A tall clear glass mason jar filled with dark iced cold brew coffee, condensation droplets, ice cubes, and a striped straw, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A tall clear glass mason jar filled with dark iced cold brew coffee, condensation droplets, ice cubes, and a striped straw, front view."
+      },
+      "f13Ms": 30994,
+      "generatedAt": "2026-11-28T19:45:28.390Z"
+    },
+    "prop-clone_vp_keycard": {
+      "id": "prop-clone_vp_keycard",
+      "kind": "prop",
+      "file": "prop-clone_vp_keycard.svg",
+      "url": "/world/prop-clone_vp_keycard.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A glossy gold metallic electronic access keycard with a glowing turquoise chip attached to a magenta woven fabric lanyard, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A glossy gold metallic electronic access keycard with a glowing turquoise chip attached to a magenta woven fabric lanyard, front view."
+      },
+      "f13Ms": 39004,
+      "generatedAt": "2026-11-28T19:45:37.603Z"
+    },
+    "prop-pull_patch_cable": {
+      "id": "prop-pull_patch_cable",
+      "kind": "prop",
+      "file": "prop-pull_patch_cable.svg",
+      "url": "/world/prop-pull_patch_cable.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A thick coiled bundle of bright rainbow-coloured braided ethernet network cables with clear plastic plugs at the loose ends, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A thick coiled bundle of bright rainbow-coloured braided ethernet network cables with clear plastic plugs at the loose ends, front view."
+      },
+      "f13Ms": 29669,
+      "generatedAt": "2026-11-28T19:45:54.645Z"
+    },
+    "prop-spin_peloton": {
+      "id": "prop-spin_peloton",
+      "kind": "prop",
+      "file": "prop-spin_peloton.svg",
+      "url": "/world/prop-spin_peloton.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A sleek matte-black indoor stationary exercise bicycle with bright red resistance knobs, a slim leather saddle, and a mounted dark screen, side view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A sleek matte-black indoor stationary exercise bicycle with bright red resistance knobs, a slim leather saddle, and a mounted dark screen, side view."
+      },
+      "f13Ms": 35181,
+      "generatedAt": "2026-11-28T19:45:55.750Z"
+    },
+    "prop-trigger_compliance_audit": {
+      "id": "prop-trigger_compliance_audit",
+      "kind": "prop",
+      "file": "prop-trigger_compliance_audit.svg",
+      "url": "/world/prop-trigger_compliance_audit.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A crisp manila folder overflowing with neatly clipped white paper documents, a shiny gold wax seal, and a bright red ribbon tab, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A crisp manila folder overflowing with neatly clipped white paper documents, a shiny gold wax seal, and a bright red ribbon tab, front view."
+      },
+      "f13Ms": 35177,
+      "generatedAt": "2026-11-28T19:46:14.940Z"
+    },
+    "prop-read_sticky_notes": {
+      "id": "prop-read_sticky_notes",
+      "kind": "prop",
+      "file": "prop-read_sticky_notes.svg",
+      "url": "/world/prop-read_sticky_notes.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A messy overlapping fan of bright yellow, neon pink, and lime green square paper sticky notes with curled edges, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A messy overlapping fan of bright yellow, neon pink, and lime green square paper sticky notes with curled edges, front view."
+      },
+      "f13Ms": 45838,
+      "generatedAt": "2026-11-28T19:46:16.161Z"
+    },
+    "prop-wave_espresso_cup": {
+      "id": "prop-wave_espresso_cup",
+      "kind": "prop",
+      "file": "prop-wave_espresso_cup.svg",
+      "url": "/world/prop-wave_espresso_cup.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A small white porcelain espresso cup overflowing with a tall mound of thick frothy white milk foam resting on a matching saucer, front view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A small white porcelain espresso cup overflowing with a tall mound of thick frothy white milk foam resting on a matching saucer, front view."
+      },
+      "f13Ms": 28626,
+      "generatedAt": "2026-11-28T19:46:25.069Z"
+    },
+    "prop-bag_the_loot": {
+      "id": "prop-bag_the_loot",
+      "kind": "prop",
+      "file": "prop-bag_the_loot.svg",
+      "url": "/world/prop-bag_the_loot.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "An open sturdy beige canvas tote bag stuffed to the brim with gleaming stacked gold bullion bars and glowing metallic USB drives, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "An open sturdy beige canvas tote bag stuffed to the brim with gleaming stacked gold bullion bars and glowing metallic USB drives, front view."
+      },
+      "f13Ms": 27376,
+      "generatedAt": "2026-11-28T19:46:25.490Z"
+    },
+    "scene-opening": {
+      "id": "scene-opening",
+      "kind": "scene",
+      "file": "scene-opening.svg",
+      "url": "/world/scene-opening.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A crusty golden-brown round sourdough loaf dusted with white flour, displayed under a tall clear glass cake dome on an ornate polished brass pedestal stand draped with a deep red velvet cloth, three-quarter view.",
+            "verdict": "approve",
+            "score": 10,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A crusty golden-brown round sourdough loaf dusted with white flour, displayed under a tall clear glass cake dome on an ornate polished brass pedestal stand draped with a deep red velvet cloth, three-quarter view."
+      },
+      "f13Ms": 27465,
+      "generatedAt": "2026-11-28T20:15:17.971Z"
+    },
+    "key-art": {
+      "id": "key-art",
+      "kind": "key_art",
+      "file": "key-art.svg",
+      "url": "/world/key-art.svg",
+      "review": {
+        "reviewerModel": "gemini-4-hydrogen",
+        "rounds": [
+          {
+            "prompt": "A massive circular polished steel and brass bank vault door with a white porcelain espresso cup overflowing with frothy white foam perched on the heavy spoke handle, front view.",
+            "verdict": "approve",
+            "score": 9,
+            "issues": []
+          }
+        ],
+        "finalSource": "master",
+        "finalPrompt": "A massive circular polished steel and brass bank vault door with a white porcelain espresso cup overflowing with frothy white foam perched on the heavy spoke handle, front view."
+      },
+      "f13Ms": 21033,
+      "generatedAt": "2026-11-28T19:46:38.302Z"
+    }
+  }
+}

@@ -10,14 +10,21 @@ import {
   WorldState,
 } from '../types/game';
 
-export const GAME_ICON_IMAGE = '/src/assets/images/vaultbreach_game_icon_1795883190742.jpg';
+/**
+ * All world art is drawn by F13 from prompts written by the master art
+ * director and approved by the prompt reviewer (npm run world:build).
+ */
+export const worldArt = (id: string) => `/world/${id}.svg`;
+export const propArt = (propId: string) => worldArt(`prop-${propId}`);
+
+export const GAME_ICON_IMAGE = worldArt('key-art');
 
 export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
   lobby: {
     id: 'lobby',
     name: 'Grand Atrium Lobby',
     shortLabel: 'Lobby',
-    backdropUrl: '/src/assets/images/room_lobby_cartoon_1795883187844.jpg',
+    backdropUrl: worldArt('room-lobby'),
     securityLevel: 'PUBLIC',
     description:
       'Marble pillars, velvet ropes, and Barney’s prized grumpy sourdough loaf sitting right on the security podium.',
@@ -51,7 +58,7 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
     id: 'breakroom',
     name: 'Artisanal Breakroom',
     shortLabel: 'Breakroom',
-    backdropUrl: '/src/assets/images/room_breakroom_cartoon_1795883188210.jpg',
+    backdropUrl: worldArt('room-breakroom'),
     securityLevel: 'STAFF',
     description:
       'Home to a $19,000 Wi-Fi-enabled smart espresso machine wired directly into A.U.R.A.’s vault subnet.',
@@ -85,7 +92,7 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
     id: 'vp_office',
     name: 'VP Synergy Suite',
     shortLabel: 'VP Office',
-    backdropUrl: '/src/assets/images/room_vp_office_cartoon_1795883188796.jpg',
+    backdropUrl: worldArt('room-vp_office'),
     securityLevel: 'STAFF',
     description:
       'Chloe’s glass-walled ego shrine featuring a Peloton, hockey-stick charts, and an unattended brass RFID badge.',
@@ -119,7 +126,7 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
     id: 'server_closet',
     name: 'Server & Cold-Brew Closet',
     shortLabel: 'Servers',
-    backdropUrl: '/src/assets/images/room_server_closet_cartoon_1795883189023.jpg',
+    backdropUrl: worldArt('room-server_closet'),
     securityLevel: 'RESTRICTED',
     description:
       'Duct-taped server racks, rainbow spaghetti cables, and sticky notes holding the entire bank together.',
@@ -153,7 +160,7 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
     id: 'antechamber',
     name: 'Vault Ante-Chamber',
     shortLabel: 'Ante-Room',
-    backdropUrl: '/src/assets/images/room_vault_cartoon_1795883189379.jpg',
+    backdropUrl: worldArt('room-antechamber'),
     securityLevel: 'RESTRICTED',
     description:
       'Reinforced titanium vestibule monitored by A.U.R.A. Speak a voice override or flash fake Sequoia papers!',
@@ -189,7 +196,7 @@ export const INITIAL_ROOMS: Record<RoomId, RoomState> = {
     id: 'vault',
     name: 'Meridian Crypto & Gold Vault',
     shortLabel: 'Vault',
-    backdropUrl: '/src/assets/images/room_vault_cartoon_1795883189379.jpg',
+    backdropUrl: worldArt('room-vault'),
     securityLevel: 'MAXIMUM',
     description:
       'Stacks of shiny cartoon gold bullion next to glowing crypto wallets resting on plush velvet pillows.',
@@ -219,7 +226,7 @@ export const INITIAL_NPCS: Record<NpcId, NpcState> = {
     name: 'Barnaby "Barney" Vance',
     shortName: 'Barney',
     role: 'Tactical Hospitality & Guard',
-    portraitUrl: '/src/assets/images/npc_barney_portrait_1795881683179.jpg',
+    portraitUrl: worldArt('npc-barney'),
     currentRoomId: 'lobby',
     trust: 30,
     suspicion: 15,
@@ -247,7 +254,7 @@ export const INITIAL_NPCS: Record<NpcId, NpcState> = {
     name: 'Chloe Sterling',
     shortName: 'Chloe',
     role: 'VP of Synergy & Wealth',
-    portraitUrl: '/src/assets/images/npc_chloe_portrait_1795881682825.jpg',
+    portraitUrl: worldArt('npc-chloe'),
     currentRoomId: 'vp_office',
     trust: 20,
     suspicion: 30,
@@ -275,7 +282,7 @@ export const INITIAL_NPCS: Record<NpcId, NpcState> = {
     name: 'Milo "0xMilo" Chen',
     shortName: 'Milo',
     role: 'Overworked Junior Sysadmin',
-    portraitUrl: '/src/assets/images/npc_milo_portrait_1795881684052.jpg',
+    portraitUrl: worldArt('npc-milo'),
     currentRoomId: 'server_closet',
     trust: 25,
     suspicion: 20,
@@ -303,7 +310,7 @@ export const INITIAL_NPCS: Record<NpcId, NpcState> = {
     name: 'A.U.R.A. v0.9-beta',
     shortName: 'A.U.R.A.',
     role: 'Vault Laser & Espresso AI',
-    portraitUrl: '/src/assets/images/npc_aura_portrait_1795881683609.jpg',
+    portraitUrl: worldArt('npc-aura'),
     currentRoomId: 'antechamber',
     trust: 15,
     suspicion: 35,
@@ -348,9 +355,10 @@ export const INITIAL_SCENE_FRAME: StoryboardFrame = {
   caption:
     'Barney proudly guards his crusty sourdough loaf while A.U.R.A. judges your badge compliance from afar.',
   prompt: 'Opening scene in the Meridian Trust bank lobby with Barney guarding the velvet rope.',
-  sourceEngine: 'gemini-vector',
+  sourceEngine: 'f13',
   roomId: 'lobby',
-  imageUrl: '/src/assets/images/room_lobby_cartoon_1795883187844.jpg',
+  imageUrl: worldArt('scene-opening'),
+  castIds: ['barney'],
 };
 
 export const STORY_STARTERS: StoryStarter[] = [

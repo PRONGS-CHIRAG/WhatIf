@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test server/voice/*.test.ts",
+    "voice:check": "tsx scripts/voiceLoopCheck.ts",
+    "world:build": "tsx scripts/buildWorld.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

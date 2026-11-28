@@ -1,23 +1,9 @@
-import { GoogleGenAI } from '@google/genai';
 import WebSocket from 'ws';
 import { NpcId } from '../src/types/game.js';
+import { getGeminiClient } from './models.js';
+import { NPC_VOICES } from './voice/gradiumStreams.js';
 
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured on the server.');
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
-}
-
-function wrapPcmAsWav(pcmBuffer: Buffer, sampleRate: number): Buffer {
+export function wrapPcmAsWav(pcmBuffer: Buffer, sampleRate: number): Buffer {
   const numChannels = 1;
   const bitsPerSample = 16;
   const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
@@ -40,41 +26,6 @@ function wrapPcmAsWav(pcmBuffer: Buffer, sampleRate: number): Buffer {
   header.writeUInt32LE(dataSize, 40);
 
   return Buffer.concat([header, pcmBuffer]);
-}
-
-let cachedVoiceIds: Record<NpcId, string> | null = null;
-
-async function resolveGradiumVoices(apiKey: string): Promise<Record<NpcId, string>> {
-  if (cachedVoiceIds) return cachedVoiceIds;
-  const fallbackIds: Record<NpcId, string> = {
-    barney: 'YTpq7EUH9c4g2uH4',
-    chloe: 'b35yykvVppLXyw_l',
-    milo: 'm86j6D7BOSnNagOY',
-    aura: 'LFZedd1HTI804aQ8',
-  };
-
-  try {
-    const res = await fetch('https://api.gradium.ai/api/voices/', {
-      headers: { 'x-api-key': apiKey },
-    });
-    if (!res.ok) return fallbackIds;
-    const list = (await res.json()) as Array<{ uid?: string; id?: string; name?: string }>;
-    if (Array.isArray(list) && list.length > 0) {
-      const ids = list.map((v) => v.uid || v.id).filter(Boolean) as string[];
-      if (ids.length > 0) {
-        cachedVoiceIds = {
-          barney: ids[0 % ids.length],
-          chloe: ids[1 % ids.length],
-          milo: ids[2 % ids.length],
-          aura: ids[3 % ids.length],
-        };
-        return cachedVoiceIds;
-      }
-    }
-  } catch {
-    // Use default fallback IDs
-  }
-  return fallbackIds;
 }
 
 async function transcribeWithGradiumAsr(pcmBuffer: Buffer, apiKey: string): Promise<string> {
@@ -151,8 +102,7 @@ async function synthesizeWithGradiumTts(
   npcId: NpcId,
   apiKey: string
 ): Promise<Buffer> {
-  const voiceMap = await resolveGradiumVoices(apiKey);
-  const voiceId = voiceMap[npcId];
+  const voice = NPC_VOICES[npcId];
 
   return new Promise((resolve, reject) => {
     const ws = new WebSocket('wss://api.gradium.ai/api/speech/tts', {
@@ -187,8 +137,9 @@ async function synthesizeWithGradiumTts(
       ws.send(
         JSON.stringify({
           type: 'setup',
-          voice_id: voiceId,
+          voice_id: voice.voiceId,
           output_format: 'pcm',
+          json_config: voice.paddingBonus ? { padding_bonus: voice.paddingBonus } : undefined,
         })
       );
     });
@@ -239,6 +190,11 @@ export async function transcribePlayerVoice(pcmBase64: string): Promise<{
     }
   }
 
+  return { transcript: await transcribeWithGemini(pcmBuffer), engine: 'gemini-transcribe' };
+}
+
+/** Gemini transcription of 24 kHz PCM16 mono (fallback when Gradium ASR is down). */
+export async function transcribeWithGemini(pcmBuffer: Buffer): Promise<string> {
   const ai = getGeminiClient();
   const wavBuffer = wrapPcmAsWav(pcmBuffer, 24000);
   const response = await ai.models.generateContent({
@@ -256,10 +212,7 @@ export async function transcribePlayerVoice(pcmBase64: string): Promise<{
     },
   });
 
-  return {
-    transcript: (response.text || '').trim(),
-    engine: 'gemini-transcribe',
-  };
+  return (response.text || '').trim();
 }
 
 const GEMINI_VOICE_PERSONAS: Record<
@@ -301,6 +254,11 @@ export async function synthesizeNpcVoice(
     }
   }
 
+  return { audioDataUrl: await synthesizeWithGemini(text, npcId), engine: 'gemini-tts' };
+}
+
+/** Gemini TTS fallback; returns a playable data URL. */
+export async function synthesizeWithGemini(text: string, npcId: NpcId): Promise<string> {
   const ai = getGeminiClient();
   const persona = GEMINI_VOICE_PERSONAS[npcId];
   const response = await ai.models.generateContent({
@@ -328,13 +286,14 @@ export async function synthesizeNpcVoice(
     },
   });
 
-  const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-  if (!base64Audio) {
+  const inline = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+  if (!inline?.data) {
     throw new Error('Speech synthesis produced no audio.');
   }
-
-  return {
-    audioDataUrl: `data:audio/wav;base64,${base64Audio}`,
-    engine: 'gemini-tts',
-  };
+  const mime = (inline.mimeType || '').toLowerCase();
+  if (mime.includes('wav')) return `data:audio/wav;base64,${inline.data}`;
+  // Gemini TTS usually returns raw L16 PCM ("audio/L16;codec=pcm;rate=24000"): wrap it.
+  const rate = Number(/rate=(\d+)/.exec(mime)?.[1]) || 24000;
+  const wav = wrapPcmAsWav(Buffer.from(inline.data, 'base64'), rate);
+  return `data:audio/wav;base64,${wav.toString('base64')}`;
 }

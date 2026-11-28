@@ -25,9 +25,8 @@ export const BriefingModal: React.FC<BriefingModalProps> = ({
           <div className="flex items-center gap-3">
             <img
               src={GAME_ICON_IMAGE}
-              alt="VaultBreach icon"
-              referrerPolicy="no-referrer"
-              className="h-11 w-11 rounded-xl border-2 border-slate-950 object-cover"
+              alt="VaultBreach emblem"
+              className="h-11 w-11 rounded-xl border-2 border-slate-950 bg-amber-300 object-contain p-0.5"
             />
             <div>
               <h2 className="font-display text-2xl font-extrabold text-amber-300">

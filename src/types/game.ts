@@ -90,9 +90,11 @@ export interface StoryboardFrame {
   title: string;
   caption: string;
   prompt: string;
-  svgMarkup?: string;
+  /** F13 drawing: a /world/*.svg path or an SVG data URL */
   imageUrl?: string;
-  sourceEngine: 'f13' | 'gemini-vector';
+  /** character cutouts composited beside the F13 subject */
+  castIds?: NpcId[];
+  sourceEngine: 'f13';
   roomId: RoomId;
 }
 

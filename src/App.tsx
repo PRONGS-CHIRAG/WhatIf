@@ -26,7 +26,7 @@ import {
   WorldState,
 } from './types/game';
 import { soundFx } from './utils/soundFx';
-import { useGradiumVoiceRecorder } from './hooks/useGradiumVoiceRecorder';
+import { useLiveVoice } from './hooks/useLiveVoice';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { TopBar } from './components/TopBar';
 import { CartoonStage } from './components/CartoonStage';
@@ -64,7 +64,6 @@ export default function App() {
   const [frames, setFrames] = useState<StoryboardFrame[]>([INITIAL_SCENE_FRAME]);
   const [isGeneratingVisual, setIsGeneratingVisual] = useState(false);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
-  const [speakingNpcId, setSpeakingNpcId] = useState<NpcId | null>(null);
   const [activeEffect, setActiveEffect] = useState<PropEffect | null>(null);
   const [lastTranscript, setLastTranscript] = useState('');
   const [apiError, setApiError] = useState<string | null>(null);
@@ -85,14 +84,36 @@ export default function App() {
 
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const isOnline = useOnlineStatus();
-  const {
-    isRecording,
-    micLevel,
-    micError,
-    clearMicError,
-    startRecording,
-    stopRecording,
-  } = useGradiumVoiceRecorder();
+
+  // Latest state for callbacks that fire asynchronously from the voice socket.
+  const worldStateRef = useRef(worldState);
+  worldStateRef.current = worldState;
+  const npcsRef = useRef(npcs);
+  npcsRef.current = npcs;
+  const selectedNpcIdRef = useRef(selectedNpcId);
+  selectedNpcIdRef.current = selectedNpcId;
+  const applyInteractionRef = useRef<(targetId: NpcId, data: InteractApiResponse) => void>(() => {});
+  const appendPlayerLineRef = useRef<(targetId: NpcId, text: string) => void>(() => {});
+
+  const voice = useLiveVoice(
+    {
+      getContext: () => ({
+        npcId: selectedNpcIdRef.current,
+        worldState: worldStateRef.current,
+        npcs: npcsRef.current,
+      }),
+      onCommitted: (npcId, transcript) => {
+        setApiError(null);
+        setLastTranscript(transcript);
+        appendPlayerLineRef.current(npcId, transcript);
+      },
+      onResult: (npcId, _transcript, data) => applyInteractionRef.current(npcId, data),
+      onError: (message) => setApiError(message),
+      onNotice: (message) => setApiError(message),
+    },
+    muted
+  );
+  const speakingNpcId = voice.speakingNpcId;
 
   const triggerEffect = useCallback((effect: PropEffect) => {
     setActiveEffect(effect);
@@ -112,36 +133,47 @@ export default function App() {
     });
   }, []);
 
+  // Only the newest gag request may land; F13 panels take ~20 s, so a newer beat supersedes an older one.
+  const latestVisualRequestRef = useRef(0);
   const triggerLiveVisual = useCallback(
-    async (title: string, prompt: string, caption: string, turn: number, roomId: RoomId) => {
+    async (
+      title: string,
+      prompt: string,
+      caption: string,
+      turn: number,
+      roomId: RoomId,
+      npcId: NpcId | null = null
+    ) => {
+      const requestId = ++latestVisualRequestRef.current;
       const frameId = `scene-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       setIsGeneratingVisual(true);
       try {
         const res = await fetch('/api/visuals/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, prompt }),
+          body: JSON.stringify({ title, prompt, roomId, npcId }),
         });
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || 'Visual generation failed');
         }
+        if (requestId !== latestVisualRequestRef.current) return;
         const newFrame: StoryboardFrame = {
           id: frameId,
           turn,
           title,
           caption,
-          prompt,
-          svgMarkup: data.svgMarkup,
+          prompt: data.prompt || prompt,
           imageUrl: data.imageUrl,
-          sourceEngine: data.sourceEngine || 'gemini-vector',
+          castIds: Array.isArray(data.castIds) ? data.castIds : [],
+          sourceEngine: 'f13',
           roomId,
         };
         setFrames((prev) => [...prev, newFrame]);
       } catch {
-        // Keep gameplay uninterrupted
+        // F13 only: on failure keep showing the previous panel and keep gameplay going
       } finally {
-        setIsGeneratingVisual(false);
+        if (requestId === latestVisualRequestRef.current) setIsGeneratingVisual(false);
       }
     },
     []
@@ -150,13 +182,12 @@ export default function App() {
   const speakNpcReply = useCallback(
     async (npcId: NpcId, text: string) => {
       if (muted || !text.trim()) return;
-
       if (audioPlayerRef.current) {
         audioPlayerRef.current.pause();
         audioPlayerRef.current = null;
       }
-
-      setSpeakingNpcId(npcId);
+      // streamed over the live voice socket (gapless PCM); HTTP only as a fallback
+      if (await voice.speak(npcId, text)) return;
       try {
         const res = await fetch('/api/voice/speak', {
           method: 'POST',
@@ -164,25 +195,169 @@ export default function App() {
           body: JSON.stringify({ npcId, text }),
         });
         const data = await res.json();
-        if (!res.ok || !data.audioDataUrl) {
-          setSpeakingNpcId(null);
-          return;
-        }
-
+        if (!res.ok || !data.audioDataUrl) return;
         const audio = new Audio(data.audioDataUrl);
         audioPlayerRef.current = audio;
-        audio.onended = () => setSpeakingNpcId(null);
-        audio.onerror = () => setSpeakingNpcId(null);
-        await audio.play().catch(() => setSpeakingNpcId(null));
+        await audio.play().catch(() => {});
       } catch {
-        setSpeakingNpcId(null);
+        // voice is optional
       }
     },
-    [muted]
+    [muted, voice.speak]
   );
 
   const appendEvent = (prevLog: string[], headline: string) => [headline, ...prevLog].slice(0, 6);
 
+  const appendPlayerLine = useCallback((targetId: NpcId, spokenText: string) => {
+    const nextTurn = worldStateRef.current.turnCount + 1;
+    setNpcs((prev) => ({
+      ...prev,
+      [targetId]: {
+        ...prev[targetId],
+        dialogueHistory: [
+          ...prev[targetId].dialogueHistory,
+          {
+            id: `p-${Date.now()}`,
+            sender: 'player',
+            text: spokenText,
+            turn: nextTurn,
+          },
+        ],
+      },
+    }));
+  }, []);
+
+  /** Apply a character's response to the world. Reads state via refs (safe from async voice events). */
+  const applyInteraction = useCallback(
+    (targetId: NpcId, data: InteractApiResponse) => {
+      const ws = worldStateRef.current;
+      const nextTurn = ws.turnCount + 1;
+      const addedFlags = data.worldFlagsToAdd || [];
+      const mergedFlags = Array.from(new Set([...ws.activeFlags, ...addedFlags]));
+      const nextHeat = Math.max(0, Math.min(100, ws.heatLevel + data.heatDelta));
+      const vaultNowUnlocked =
+        ws.vaultUnlocked || mergedFlags.includes('vault_unlocked') || data.unlockRoomId === 'vault';
+      const lootNowSecured = ws.lootSecured || mergedFlags.includes('loot_secured');
+
+      let resolvedEnding: EndingId | null = data.endingTriggered || null;
+      if (!resolvedEnding && nextHeat >= 100) {
+        resolvedEnding = 'comedy_bust';
+      }
+
+      if (data.heatDelta >= 15 || resolvedEnding === 'comedy_bust') {
+        soundFx.playAlert();
+      } else if (vaultNowUnlocked) {
+        soundFx.playVaultOpen();
+      } else if (data.trustDelta > 0 || data.discoveredClue) {
+        soundFx.playSuccess();
+      }
+
+      if (data.propEffect) {
+        triggerEffect(data.propEffect);
+      }
+
+      setRooms((prevRooms) => {
+        const updated = { ...prevRooms };
+        if (mergedFlags.includes('server_unlocked') || data.unlockRoomId === 'server_closet') {
+          updated.server_closet = { ...updated.server_closet, locked: false };
+        }
+        if (
+          mergedFlags.includes('barney_distracted') ||
+          mergedFlags.includes('vc_audit_active') ||
+          mergedFlags.includes('vp_keycard_cloned') ||
+          data.unlockRoomId === 'antechamber'
+        ) {
+          updated.antechamber = { ...updated.antechamber, locked: false };
+        }
+        if (data.cameraDisabledInRoom && updated[data.cameraDisabledInRoom]) {
+          updated[data.cameraDisabledInRoom] = {
+            ...updated[data.cameraDisabledInRoom],
+            cameraActive: false,
+          };
+        }
+        if (mergedFlags.includes('cctv_looped')) {
+          updated.lobby = { ...updated.lobby, cameraActive: false };
+          updated.vp_office = { ...updated.vp_office, cameraActive: false };
+          updated.antechamber = { ...updated.antechamber, cameraActive: false };
+        }
+        if (vaultNowUnlocked) {
+          updated.antechamber = { ...updated.antechamber, locked: false };
+          updated.vault = { ...updated.vault, locked: false };
+        }
+        return updated;
+      });
+
+      setNpcs((prevNpcs) => {
+        const next = { ...prevNpcs };
+        const currentTarget = next[targetId];
+        next[targetId] = {
+          ...currentTarget,
+          trust: Math.max(0, Math.min(100, currentTarget.trust + data.trustDelta)),
+          suspicion: Math.max(0, Math.min(100, currentTarget.suspicion + data.suspicionDelta)),
+          mood: data.newMood || currentTarget.mood,
+          animationState: data.animationState || 'talking',
+          distractedBy: data.distractedBy ?? currentTarget.distractedBy,
+          currentRoomId: data.moveTargetNpcToRoom || currentTarget.currentRoomId,
+          dialogueHistory: [
+            ...currentTarget.dialogueHistory,
+            {
+              id: `npc-${Date.now()}`,
+              sender: 'npc',
+              text: data.npcReply,
+              innerThought: data.innerThought,
+              turn: nextTurn,
+            },
+          ],
+        };
+
+        if (data.gossipBroadcast) {
+          const gId = data.gossipBroadcast.targetNpcId;
+          if (next[gId]) {
+            next[gId] = {
+              ...next[gId],
+              knownGossip: [...next[gId].knownGossip, data.gossipBroadcast.gossipText],
+            };
+          }
+        }
+        return next;
+      });
+
+      setWorldState((prev) => ({
+        ...prev,
+        turnCount: nextTurn,
+        heatLevel: nextHeat,
+        alarmTriggered: nextHeat >= 85 || prev.alarmTriggered,
+        vaultUnlocked: vaultNowUnlocked,
+        lootSecured: lootNowSecured,
+        discoveredClues: data.discoveredClue
+          ? Array.from(new Set([...prev.discoveredClues, data.discoveredClue]))
+          : prev.discoveredClues,
+        activeFlags: mergedFlags,
+        eventLog: appendEvent(prev.eventLog, data.eventHeadline),
+        endingReached: resolvedEnding || prev.endingReached,
+      }));
+
+      if (resolvedEnding) {
+        recordEndingUnlocked(resolvedEnding);
+      }
+
+      if (data.scenePrompt && data.sceneTitle) {
+        triggerLiveVisual(
+          data.sceneTitle,
+          data.scenePrompt,
+          data.eventHeadline,
+          nextTurn,
+          ws.playerRoomId,
+          targetId
+        );
+      }
+    },
+    [recordEndingUnlocked, triggerEffect, triggerLiveVisual]
+  );
+  applyInteractionRef.current = applyInteraction;
+  appendPlayerLineRef.current = appendPlayerLine;
+
+  /** Scripted lines (story starters) go through HTTP; live speech goes through the voice socket. */
   const dispatchSpokenLine = useCallback(
     async (spokenText: string, overrideTargetNpc?: NpcId) => {
       const targetId = overrideTargetNpc || selectedNpcId;
@@ -191,24 +366,7 @@ export default function App() {
       setApiError(null);
       setIsProcessingVoice(true);
       setLastTranscript(spokenText);
-
-      const nextTurn = worldState.turnCount + 1;
-
-      setNpcs((prev) => ({
-        ...prev,
-        [targetId]: {
-          ...prev[targetId],
-          dialogueHistory: [
-            ...prev[targetId].dialogueHistory,
-            {
-              id: `p-${Date.now()}`,
-              sender: 'player',
-              text: spokenText,
-              turn: nextTurn,
-            },
-          ],
-        },
-      }));
+      appendPlayerLine(targetId, spokenText);
 
       try {
         const res = await fetch('/api/heist/interact', {
@@ -224,199 +382,38 @@ export default function App() {
 
         const data = (await res.json()) as InteractApiResponse & { error?: string };
         if (!res.ok) {
-          throw new Error(data.error || 'Failed to reach Gemini 4 Neon agent.');
+          throw new Error(data.error || 'Failed to reach the character engine.');
         }
-
-        const addedFlags = data.worldFlagsToAdd || [];
-        const mergedFlags = Array.from(new Set([...worldState.activeFlags, ...addedFlags]));
-        const nextHeat = Math.max(0, Math.min(100, worldState.heatLevel + data.heatDelta));
-        const vaultNowUnlocked =
-          worldState.vaultUnlocked ||
-          mergedFlags.includes('vault_unlocked') ||
-          data.unlockRoomId === 'vault';
-        const lootNowSecured = worldState.lootSecured || mergedFlags.includes('loot_secured');
-
-        let resolvedEnding: EndingId | null = data.endingTriggered || null;
-        if (!resolvedEnding && nextHeat >= 100) {
-          resolvedEnding = 'comedy_bust';
-        }
-
-        if (data.heatDelta >= 15 || resolvedEnding === 'comedy_bust') {
-          soundFx.playAlert();
-        } else if (vaultNowUnlocked) {
-          soundFx.playVaultOpen();
-        } else if (data.trustDelta > 0 || data.discoveredClue) {
-          soundFx.playSuccess();
-        }
-
-        if (data.propEffect) {
-          triggerEffect(data.propEffect);
-        }
-
-        setRooms((prevRooms) => {
-          const updated = { ...prevRooms };
-          if (mergedFlags.includes('server_unlocked') || data.unlockRoomId === 'server_closet') {
-            updated.server_closet = { ...updated.server_closet, locked: false };
-          }
-          if (
-            mergedFlags.includes('barney_distracted') ||
-            mergedFlags.includes('vc_audit_active') ||
-            mergedFlags.includes('vp_keycard_cloned') ||
-            data.unlockRoomId === 'antechamber'
-          ) {
-            updated.antechamber = { ...updated.antechamber, locked: false };
-          }
-          if (data.cameraDisabledInRoom && updated[data.cameraDisabledInRoom]) {
-            updated[data.cameraDisabledInRoom] = {
-              ...updated[data.cameraDisabledInRoom],
-              cameraActive: false,
-            };
-          }
-          if (mergedFlags.includes('cctv_looped')) {
-            updated.lobby = { ...updated.lobby, cameraActive: false };
-            updated.vp_office = { ...updated.vp_office, cameraActive: false };
-            updated.antechamber = { ...updated.antechamber, cameraActive: false };
-          }
-          if (vaultNowUnlocked) {
-            updated.antechamber = { ...updated.antechamber, locked: false };
-            updated.vault = { ...updated.vault, locked: false };
-          }
-          return updated;
-        });
-
-        setNpcs((prevNpcs) => {
-          const next = { ...prevNpcs };
-          const currentTarget = next[targetId];
-          next[targetId] = {
-            ...currentTarget,
-            trust: Math.max(0, Math.min(100, currentTarget.trust + data.trustDelta)),
-            suspicion: Math.max(0, Math.min(100, currentTarget.suspicion + data.suspicionDelta)),
-            mood: data.newMood || currentTarget.mood,
-            animationState: data.animationState || 'talking',
-            distractedBy: data.distractedBy ?? currentTarget.distractedBy,
-            currentRoomId: data.moveTargetNpcToRoom || currentTarget.currentRoomId,
-            dialogueHistory: [
-              ...currentTarget.dialogueHistory,
-              {
-                id: `npc-${Date.now()}`,
-                sender: 'npc',
-                text: data.npcReply,
-                innerThought: data.innerThought,
-                turn: nextTurn,
-              },
-            ],
-          };
-
-          if (data.gossipBroadcast) {
-            const gId = data.gossipBroadcast.targetNpcId;
-            if (next[gId]) {
-              next[gId] = {
-                ...next[gId],
-                knownGossip: [...next[gId].knownGossip, data.gossipBroadcast.gossipText],
-              };
-            }
-          }
-          return next;
-        });
-
-        setWorldState((prev) => ({
-          ...prev,
-          turnCount: nextTurn,
-          heatLevel: nextHeat,
-          alarmTriggered: nextHeat >= 85 || prev.alarmTriggered,
-          vaultUnlocked: vaultNowUnlocked,
-          lootSecured: lootNowSecured,
-          discoveredClues: data.discoveredClue
-            ? Array.from(new Set([...prev.discoveredClues, data.discoveredClue]))
-            : prev.discoveredClues,
-          activeFlags: mergedFlags,
-          eventLog: appendEvent(prev.eventLog, data.eventHeadline),
-          endingReached: resolvedEnding || prev.endingReached,
-        }));
-
-        if (resolvedEnding) {
-          recordEndingUnlocked(resolvedEnding);
-        }
-
+        applyInteraction(targetId, data);
         speakNpcReply(targetId, data.npcReply);
-
-        if (data.scenePrompt && data.sceneTitle) {
-          triggerLiveVisual(
-            data.sceneTitle,
-            data.scenePrompt,
-            data.eventHeadline,
-            nextTurn,
-            worldState.playerRoomId
-          );
-        }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unable to reach Gemini 4 Neon engine.';
+        const msg = err instanceof Error ? err.message : 'Unable to reach the character engine.';
         setApiError(msg);
       } finally {
         setIsProcessingVoice(false);
       }
     },
     [
+      appendPlayerLine,
+      applyInteraction,
       isProcessingVoice,
       npcs,
-      recordEndingUnlocked,
       selectedNpcId,
       speakNpcReply,
-      triggerEffect,
-      triggerLiveVisual,
       worldState,
     ]
   );
 
-  const handleToggleRecording = useCallback(async () => {
-    if (isProcessingVoice || worldState.endingReached) return;
+  const handleToggleRecording = useCallback(() => {
+    if (worldState.endingReached) return;
+    if (voice.phase === 'idle') soundFx.playTerminal();
+    void voice.toggle();
+  }, [voice.phase, voice.toggle, worldState.endingReached]);
 
-    if (!isRecording) {
-      soundFx.playTerminal();
-      await startRecording();
-      return;
-    }
-
-    setIsProcessingVoice(true);
-    const pcmBase64 = await stopRecording();
-    if (!pcmBase64) {
-      setIsProcessingVoice(false);
-      setApiError('Voice clip was too short—tap the mic and speak a full phrase!');
-      return;
-    }
-
-    try {
-      const res = await fetch('/api/voice/transcribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pcmBase64 }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Voice transcription failed.');
-      }
-
-      const transcript = String(data.transcript || '').trim();
-      if (!transcript) {
-        setIsProcessingVoice(false);
-        setApiError('Did not catch any speech—try speaking closer to your mic.');
-        return;
-      }
-
-      setIsProcessingVoice(false);
-      await dispatchSpokenLine(transcript);
-    } catch (err) {
-      setIsProcessingVoice(false);
-      setApiError(err instanceof Error ? err.message : 'Gradium transcription error.');
-    }
-  }, [
-    dispatchSpokenLine,
-    isProcessingVoice,
-    isRecording,
-    startRecording,
-    stopRecording,
-    worldState.endingReached,
-  ]);
+  // Tab / click to switch target while listening → the server answers as the new character.
+  useEffect(() => {
+    voice.setTarget(selectedNpcId);
+  }, [selectedNpcId, voice.setTarget]);
 
   const resetHeist = useCallback((starter?: StoryStarter) => {
     soundFx.playStep();
@@ -424,7 +421,7 @@ export default function App() {
       audioPlayerRef.current.pause();
       audioPlayerRef.current = null;
     }
-    setSpeakingNpcId(null);
+    voice.cancel();
 
     const freshRooms = cloneInitialRooms();
     const freshNpcs = cloneInitialNpcs();
@@ -440,8 +437,8 @@ export default function App() {
       playerRoomId: startRoom,
       eventLog: [
         starter && starter.id !== 'freeform'
-          ? `Started "${starter.title}"! Hold Space or tap the Mic to improvise next.`
-          : 'Stepped into Meridian Trust Lobby. Hold Space or tap the Mic to speak!',
+          ? `Started "${starter.title}"! Click the cube or press Space to improvise next.`
+          : 'Stepped into Meridian Trust Lobby. Click the cube or press Space to speak!',
       ],
     });
     setSelectedNpcId(starter?.initialPromptTarget || 'barney');
@@ -449,7 +446,7 @@ export default function App() {
     setLastTranscript('');
     setApiError(null);
     setModalMode('none');
-  }, []);
+  }, [voice.cancel]);
 
   const handleSelectStarter = (starter: StoryStarter) => {
     resetHeist(starter);
@@ -644,6 +641,7 @@ export default function App() {
 
       if (e.code === 'Space') {
         e.preventDefault();
+        if (e.repeat) return; // holding Space must not re-toggle the cube
         handleToggleRecording();
       } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
         const idx = ROOM_ORDER.indexOf(worldState.playerRoomId);
@@ -775,18 +773,18 @@ export default function App() {
       </div>
 
       {/* Error / Mic Permission Banner */}
-      {(apiError || micError) && (
+      {(apiError || voice.micError) && (
         <div className="mx-auto mt-3 w-full max-w-[1440px] px-6">
           <div className="comic-card flex items-center justify-between gap-4 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{micError || apiError}</span>
+              <span>{voice.micError || apiError}</span>
             </div>
             <button
               type="button"
               onClick={() => {
                 setApiError(null);
-                clearMicError();
+                voice.clearMicError();
               }}
               className="rounded-lg border border-white/40 px-2.5 py-1 hover:bg-rose-700"
             >
@@ -827,13 +825,15 @@ export default function App() {
           selectedNpcId={selectedNpcId}
           playerRoomId={worldState.playerRoomId}
           worldState={worldState}
-          isRecording={isRecording}
-          micLevel={micLevel}
-          isProcessingVoice={isProcessingVoice}
+          voicePhase={voice.phase}
+          micLevel={voice.micLevel}
+          partialTranscript={voice.partial}
+          isBusy={isProcessingVoice}
           speakingNpcId={speakingNpcId}
           lastTranscript={lastTranscript}
+          latency={voice.latency}
           onSelectNpc={setSelectedNpcId}
-          onToggleRecording={handleToggleRecording}
+          onToggleVoice={handleToggleRecording}
         />
       </main>
 

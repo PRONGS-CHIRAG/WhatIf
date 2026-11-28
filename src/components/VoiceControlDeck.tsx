@@ -1,19 +1,24 @@
 import React from 'react';
-import { Mic, Square, KeyRound, Radio, Loader2 } from 'lucide-react';
+import { KeyRound, Radio, Zap } from 'lucide-react';
 import { NpcId, NpcState, RoomId, WorldState } from '../types/game';
+import type { TurnLatency, VoicePhase } from '../hooks/useLiveVoice';
+import { VoiceCube } from './VoiceCube';
 
 interface VoiceControlDeckProps {
   npcs: Record<NpcId, NpcState>;
   selectedNpcId: NpcId;
   playerRoomId: RoomId;
   worldState: WorldState;
-  isRecording: boolean;
+  voicePhase: VoicePhase;
   micLevel: number;
-  isProcessingVoice: boolean;
+  partialTranscript: string;
+  /** a scripted (non-voice) line is being processed */
+  isBusy: boolean;
   speakingNpcId: NpcId | null;
   lastTranscript: string;
+  latency: TurnLatency | null;
   onSelectNpc: (npcId: NpcId) => void;
-  onToggleRecording: () => void;
+  onToggleVoice: () => void;
 }
 
 export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
@@ -21,17 +26,64 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
   selectedNpcId,
   playerRoomId,
   worldState,
-  isRecording,
+  voicePhase,
   micLevel,
-  isProcessingVoice,
+  partialTranscript,
+  isBusy,
   speakingNpcId,
   lastTranscript,
+  latency,
   onSelectNpc,
-  onToggleRecording,
+  onToggleVoice,
 }) => {
   const npcList = Object.values(npcs);
   const targetNpc = npcs[selectedNpcId];
   const isInSameRoom = targetNpc.currentRoomId === playerRoomId;
+
+  const speakerName = speakingNpcId ? npcs[speakingNpcId].shortName : targetNpc.shortName;
+  const cubeLabel =
+    voicePhase === 'listening' || voicePhase === 'hearing'
+      ? 'Send now (Space)'
+      : voicePhase === 'speaking'
+        ? `Interrupt ${speakerName} and talk (Space)`
+        : voicePhase === 'thinking'
+          ? `${targetNpc.shortName} is thinking`
+          : `Talk to ${targetNpc.shortName} (Space)`;
+
+  const statusLine = (() => {
+    switch (voicePhase) {
+      case 'connecting':
+        return 'Opening mic...';
+      case 'listening':
+        return `Listening — talk to ${targetNpc.shortName}`;
+      case 'hearing':
+        return 'Hearing you...';
+      case 'thinking':
+        return `${targetNpc.shortName} is thinking...`;
+      case 'speaking':
+        return `${speakerName} is talking — click to interrupt`;
+      default:
+        return isBusy ? `${targetNpc.shortName} is thinking...` : `Click the cube or press Space to talk to ${targetNpc.shortName}`;
+    }
+  })();
+
+  const statusTone =
+    voicePhase === 'listening' || voicePhase === 'hearing'
+      ? 'text-rose-300'
+      : voicePhase === 'thinking'
+        ? 'text-violet-300'
+        : voicePhase === 'speaking'
+          ? 'text-emerald-300'
+          : 'text-amber-200';
+
+  const detailLine =
+    (voicePhase === 'listening' || voicePhase === 'hearing' || voicePhase === 'thinking') && partialTranscript
+      ? `“${partialTranscript}”`
+      : voicePhase === 'listening'
+        ? 'Just speak — it sends when you stop.'
+        : lastTranscript
+          ? `You said: “${lastTranscript}”`
+          : 'No typing needed—bluff, bribe, gossip, or speak voice exploits aloud!';
 
   return (
     <section className="comic-card flex flex-col gap-4 rounded-2xl bg-[#1E2742] p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -65,8 +117,7 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
                 <img
                   src={candidate.portraitUrl}
                   alt={candidate.name}
-                  referrerPolicy="no-referrer"
-                  className="h-9 w-9 rounded-lg border-2 border-slate-950 object-cover"
+                  className="h-9 w-9 rounded-lg border-2 border-slate-950 bg-[#2B3A67] object-cover object-top"
                 />
                 <span className="mt-1 w-full truncate text-[11px] font-extrabold">
                   {candidate.shortName}
@@ -84,59 +135,26 @@ export const VoiceControlDeck: React.FC<VoiceControlDeckProps> = ({
         </div>
       </div>
 
-      {/* Center: Giant Tap-to-Talk Gradium Mic Control (Spacebar) */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 border-y-2 border-[#0F172A] py-3 lg:border-x-2 lg:border-y-0 lg:px-5 lg:py-0">
-        <button
-          type="button"
-          disabled={isProcessingVoice || Boolean(worldState.endingReached)}
-          onClick={onToggleRecording}
-          className={`comic-btn flex w-full max-w-sm items-center justify-center gap-3 rounded-2xl px-6 py-3.5 text-sm font-extrabold transition-colors disabled:opacity-50 ${
-            isRecording
-              ? 'bg-rose-500 text-white hover:bg-rose-400'
-              : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-          }`}
-        >
-          {isProcessingVoice ? (
-            <>
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              <span>Gradium &amp; Neon Thinking...</span>
-            </>
-          ) : isRecording ? (
-            <>
-              <Square className="h-5 w-5 fill-current" aria-hidden="true" />
-              <span>Tap or Press Space to Send Voice</span>
-            </>
-          ) : (
-            <>
-              <Mic className="h-5 w-5" aria-hidden="true" />
-              <span>Tap or Press [Space] to Speak to {targetNpc.shortName}</span>
-            </>
-          )}
-        </button>
+      {/* Center: Voice cube (click or Space) — listens, detects end of turn, character answers aloud */}
+      <div className="flex flex-1 items-center justify-center gap-4 border-y-2 border-[#0F172A] py-3 lg:border-x-2 lg:border-y-0 lg:px-5 lg:py-0">
+        <VoiceCube
+          phase={voicePhase}
+          micLevel={micLevel}
+          disabled={(isBusy && voicePhase === 'idle') || Boolean(worldState.endingReached)}
+          label={cubeLabel}
+          onClick={onToggleVoice}
+        />
 
-        {/* Live Voice Waveform / Status */}
-        <div className="flex w-full max-w-sm items-center justify-between gap-3 text-xs">
-          {isRecording ? (
-            <div className="flex flex-1 items-center gap-2">
-              <span className="font-semibold text-rose-300">Listening</span>
-              <div className="h-2 flex-1 overflow-hidden rounded-full border border-slate-950 bg-[#0B1020]">
-                <div
-                  className="h-full bg-rose-400 transition-all duration-75"
-                  style={{ width: `${Math.max(12, micLevel)}%` }}
-                />
-              </div>
-            </div>
-          ) : speakingNpcId ? (
-            <p className="w-full text-center font-semibold text-emerald-300">
-              {npcs[speakingNpcId].shortName} is speaking aloud...
-            </p>
-          ) : lastTranscript ? (
-            <p className="w-full truncate text-center text-slate-300">
-              You said: <span className="font-semibold text-amber-200">“{lastTranscript}”</span>
-            </p>
-          ) : (
-            <p className="w-full text-center text-slate-400">
-              No typing needed—bluff, bribe, gossip, or speak voice exploits aloud!
+        <div className="flex min-w-0 max-w-sm flex-1 flex-col gap-1 text-xs" aria-live="polite">
+          <p className={`font-extrabold ${statusTone}`}>{statusLine}</p>
+          <p className="min-h-[1.25rem] truncate text-slate-300">{detailLine}</p>
+          {latency && latency.commitToFirstAudioMs !== null && voicePhase === 'idle' && (
+            <p className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+              <Zap className="h-3 w-3" aria-hidden="true" />
+              <span>
+                voice reply {(latency.commitToFirstAudioMs / 1000).toFixed(1)}s after sending
+                {latency.overseerCalls > 0 ? ' · overseer consulted' : ''}
+              </span>
             </p>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { ThinkingLevel, Type } from '@google/genai';
 import {
   InteractApiResponse,
   NpcAnimationState,
@@ -8,20 +8,17 @@ import {
   RoomId,
   WorldState,
 } from '../src/types/game.js';
+import { CHARACTER_MODEL, getGeminiClient } from './models.js';
 
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured on the server.');
+/** Pull the finished "npcReply" string out of partially streamed JSON. */
+export function extractStreamedReply(partialJson: string): string | null {
+  const match = partialJson.match(/"npcReply"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (!match) return null;
+  try {
+    return JSON.parse(`"${match[1]}"`) as string;
+  } catch {
+    return null;
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
 }
 
 const VALID_ROOMS: RoomId[] = [
@@ -60,8 +57,12 @@ export async function evaluateNpcInteraction(params: {
   npcs: Record<NpcId, NpcState>;
   targetNpcId: NpcId;
   playerMessage: string;
+  /** cancels the model call (used when a speculative turn is abandoned) */
+  signal?: AbortSignal;
+  /** fires as soon as npcReply is complete in the stream, before the rest of the JSON */
+  onReply?: (reply: string) => void;
 }): Promise<InteractApiResponse> {
-  const { worldState, npcs, targetNpcId, playerMessage } = params;
+  const { worldState, npcs, targetNpcId, playerMessage, signal, onReply } = params;
   const targetNpc = npcs[targetNpcId];
   const ai = getGeminiClient();
 
@@ -110,13 +111,14 @@ VOICE-FIRST GAMEPLAY & EMERGENCE RULES:
    - Exposing Chloe's Peloton embezzlement / security flaws -> "accidental_hero".
    - Clean vault breach / loot secured with low heat -> "ghost_protocol".`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-neon',
+  const stream = await ai.models.generateContentStream({
+    model: CHARACTER_MODEL,
     contents: `RECENT CONVERSATION WITH ${targetNpc.name}:\n${recentHistory}\n\nPLAYER SPOKE ALOUD:\n"${playerMessage}"`,
     config: {
       systemInstruction,
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       responseMimeType: 'application/json',
+      abortSignal: signal,
       responseSchema: {
         type: Type.OBJECT,
         properties: {
@@ -154,16 +156,52 @@ VOICE-FIRST GAMEPLAY & EMERGENCE RULES:
           'animationState',
           'eventHeadline',
         ],
+        // npcReply first so speech synthesis can start before the rest is generated
+        propertyOrdering: [
+          'npcReply',
+          'animationState',
+          'innerThought',
+          'trustDelta',
+          'suspicionDelta',
+          'heatDelta',
+          'newMood',
+          'propEffect',
+          'distractedBy',
+          'moveTargetNpcToRoom',
+          'gossipTargetNpcId',
+          'gossipText',
+          'discoveredClue',
+          'worldFlagsToAdd',
+          'cameraDisabledInRoom',
+          'unlockRoomId',
+          'eventHeadline',
+          'sceneTitle',
+          'scenePrompt',
+          'endingTriggered',
+        ],
       },
     },
   });
 
-  const rawText = response.text?.trim();
+  let rawText = '';
+  let replyEmitted = false;
+  for await (const chunk of stream) {
+    rawText += chunk.text ?? '';
+    if (!replyEmitted && onReply) {
+      const reply = extractStreamedReply(rawText);
+      if (reply !== null) {
+        replyEmitted = true;
+        onReply(reply);
+      }
+    }
+  }
+  rawText = rawText.trim();
   if (!rawText) {
-    throw new Error('Gemini 4 Neon returned an empty response.');
+    throw new Error(`${CHARACTER_MODEL} returned an empty response.`);
   }
 
   const parsed = JSON.parse(rawText);
+  if (!replyEmitted && onReply && parsed.npcReply) onReply(String(parsed.npcReply));
 
   const moveRoom = VALID_ROOMS.includes(parsed.moveTargetNpcToRoom)
     ? (parsed.moveTargetNpcToRoom as RoomId)

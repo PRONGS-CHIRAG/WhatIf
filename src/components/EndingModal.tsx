@@ -2,6 +2,7 @@ import React from 'react';
 import { RotateCcw, Film } from 'lucide-react';
 import { ENDINGS } from '../data/bankScenario';
 import { EndingId, StoryboardFrame } from '../types/game';
+import { ScenePanel } from './ScenePanel';
 
 interface EndingModalProps {
   endingId: EndingId;
@@ -49,19 +50,7 @@ export const EndingModal: React.FC<EndingModalProps> = ({
 
         <div className="space-y-4 p-6">
           <div className="aspect-video w-full overflow-hidden rounded-xl border-2 border-[#0F172A] bg-slate-900">
-            {latestScene.imageUrl ? (
-              <img
-                src={latestScene.imageUrl}
-                alt={latestScene.title}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            ) : latestScene.svgMarkup ? (
-              <div
-                className="h-full w-full [&>svg]:h-full [&>svg]:w-full [&>svg]:object-cover"
-                dangerouslySetInnerHTML={{ __html: latestScene.svgMarkup }}
-              />
-            ) : null}
+            <ScenePanel frame={latestScene} />
           </div>
 
           <p className="text-sm font-semibold leading-relaxed text-slate-900">
