@@ -35,6 +35,7 @@ import { CartoonStage } from './components/CartoonStage';
 import { VoiceControlDeck } from './components/VoiceControlDeck';
 import { StoryboardModal } from './components/StoryboardModal';
 import { BriefingModal } from './components/BriefingModal';
+import { MissionMode } from './components/MissionMode';
 import { EndingModal } from './components/EndingModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 
@@ -91,7 +92,9 @@ export default function App() {
   /** reply text from a live turn whose voice failed before its result landed */
   const [fallbackPreview, setFallbackPreview] = useState<{ npcId: NpcId; text: string } | null>(null);
   const [muted, setMuted] = useState(false);
-  const [modalMode, setModalMode] = useState<'none' | 'storyboard' | 'endings' | 'briefing'>('briefing');
+  const [modalMode, setModalMode] = useState<'none' | 'storyboard' | 'endings' | 'briefing' | 'mission'>(
+    'briefing'
+  );
   const [pendingStarter, setPendingStarter] = useState<{
     npcId: NpcId;
     line: string;
@@ -1043,8 +1046,13 @@ export default function App() {
       {modalMode === 'briefing' && (
         <BriefingModal
           onSelectStarter={handleSelectStarter}
+          onStartMission={() => setModalMode('mission')}
           onClose={() => setModalMode('none')}
         />
+      )}
+
+      {modalMode === 'mission' && (
+        <MissionMode muted={muted} onExit={() => setModalMode('briefing')} />
       )}
 
       {(modalMode === 'storyboard' || modalMode === 'endings') && (

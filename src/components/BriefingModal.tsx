@@ -1,16 +1,18 @@
 import React from 'react';
-import { Keyboard, Mic, Play, X } from 'lucide-react';
+import { Keyboard, Mic, Play, ShieldAlert, X } from 'lucide-react';
 import { GAME_ICON_IMAGE, STORY_STARTERS } from '../data/bankScenario';
 import { StoryStarter } from '../types/game';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface BriefingModalProps {
   onSelectStarter: (starter: StoryStarter) => void;
+  onStartMission: () => void;
   onClose: () => void;
 }
 
 export const BriefingModal: React.FC<BriefingModalProps> = ({
   onSelectStarter,
+  onStartMission,
   onClose,
 }) => {
   return (
@@ -70,6 +72,29 @@ export const BriefingModal: React.FC<BriefingModalProps> = ({
               </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onStartMission}
+            className="comic-card group flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-rose-500/20 to-amber-400/15 p-4 text-left hover:from-rose-500/30"
+          >
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-slate-950 bg-rose-500 text-white shadow-[0_4px_0_#0F172A]">
+              <ShieldAlert className="h-6 w-6" />
+            </span>
+            <div className="flex-1">
+              <p className="text-xs font-extrabold text-rose-300">Guided Training Mission · NEW</p>
+              <h3 className="font-display text-lg font-extrabold text-white">
+                Operation Kill Chain — learn 7 attack vectors
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-300">
+                Play the attacker through pretexting, phishing, a USB drop, a voice deepfake, AI-agent
+                manipulation and more — each ends with the defense that stops it.
+              </p>
+            </div>
+            <span className="comic-btn hidden rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 sm:inline-flex">
+              Start
+            </span>
+          </button>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {STORY_STARTERS.map((starter) => (
