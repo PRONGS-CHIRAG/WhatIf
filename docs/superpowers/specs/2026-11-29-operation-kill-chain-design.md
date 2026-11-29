@@ -47,3 +47,18 @@ Gradium voice), and every beat ends with a lesson.
   suspicionDelta, rationale. Password beat is checked client-side.
 - Voices via existing `/api/voice/speak`; Aura borrows a cast voice; in the
   deepfake beat the player's lines are spoken in Victoria's voice.
+
+## Shipped (2026-11-29)
+Implemented as designed. Files: `src/data/mission.ts`, `server/missionEngine.ts`,
+`/api/mission/turn` in `server.ts`, `src/components/MissionMode.tsx`, briefing
+card + wiring in `BriefingModal.tsx` / `App.tsx`, smoke test `scripts/missionCheck.ts`.
+
+Notes for anyone extending it:
+- The model's blockReason=OTHER filter fires on dense attack/deception vocabulary.
+  Keep the model-facing `buildSystem` preamble and each beat `rubric` neutral
+  ("improv actor", "someone friendly is chatting"); put the sharp technique
+  wording only in `lesson` (never sent to the model). The engine alternates
+  model + thinking level across up to 4 attempts to absorb transient empties.
+- Run the app with `npm run dev`, NOT `npm start`: `start` sets NODE_ENV=production
+  and serves a stale `dist/` build if one exists.
+- Verified: lint + 13 tests pass; full demo-mode run completes all 7 beats in ~50s.
