@@ -3,6 +3,7 @@ import path from 'path';
 import { INITIAL_NPCS, INITIAL_ROOMS } from '../../src/data/bankScenario.js';
 import { createWorldBible, NPC_IDS, PROP_IDS, reviseAssetPrompt, ROOM_IDS } from './artDirector.js';
 import { drawWithF13, F13Error } from './f13Client.js';
+import { addFaceFeatures } from './faceFeatures.js';
 import { runReviewLoop } from './promptReviewer.js';
 import type { NpcId } from '../../src/types/game.js';
 import type { ReviewTrail, WorldAssetKind, WorldAssetRecord, WorldBible, WorldManifest } from './worldTypes.js';
@@ -259,7 +260,8 @@ async function buildWorld(opts: BuildOptions): Promise<WorldManifest> {
         castIds: spec.castIds,
       });
       const file = `${spec.id}.svg`;
-      fs.writeFileSync(path.join(WORLD_DIR, file), svg);
+      // F13 often leaves faces blank; fill in any missing eyes, brows, nose, mouth, ears
+      fs.writeFileSync(path.join(WORLD_DIR, file), spec.kind === 'character' ? addFaceFeatures(svg).svg : svg);
       const record: WorldAssetRecord = {
         id: spec.id,
         kind: spec.kind,

@@ -64,3 +64,88 @@ export function useRoomPalettes(): Record<RoomId, RoomPalette> {
 export function stageBackground(p: RoomPalette): string {
   return `linear-gradient(180deg, ${p.wall} 0%, ${p.wall} 64%, ${p.floor} 64%, ${p.floor} 100%)`;
 }
+
+/** One drawn piece of a room scene (public/world/scenes.json + scene-manifest.json). */
+export interface ScenePiece {
+  id: string;
+  label: string;
+  url: string;
+  layer: 'back' | 'mid' | 'front';
+  x: number;
+  baseY: number;
+  height: number;
+}
+
+export interface RoomSceneArt {
+  palette: RoomPalette;
+  pieces: ScenePiece[];
+}
+
+type ScenesJson = {
+  rooms?: Record<
+    string,
+    {
+      wallColor?: string;
+      floorColor?: string;
+      accentColor?: string;
+      elements?: Array<Omit<ScenePiece, 'url'>>;
+    }
+  >;
+};
+type SceneManifestJson = { drawn?: Record<string, { file?: string }> };
+
+const LAYER_ORDER = { back: 0, mid: 1, front: 2 } as const;
+
+let scenesCached: Partial<Record<RoomId, RoomSceneArt>> | null = null;
+let scenesInflight: Promise<Partial<Record<RoomId, RoomSceneArt>>> | null = null;
+
+function loadScenes(): Promise<Partial<Record<RoomId, RoomSceneArt>>> {
+  if (scenesCached) return Promise.resolve(scenesCached);
+  if (!scenesInflight) {
+    const getJson = <T,>(url: string) =>
+      fetch(url)
+        .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
+        .catch(() => null);
+    scenesInflight = Promise.all([
+      getJson<ScenesJson>('/world/scenes.json'),
+      getJson<SceneManifestJson>('/world/scene-manifest.json'),
+    ]).then(([scenes, manifest]) => {
+      const out: Partial<Record<RoomId, RoomSceneArt>> = {};
+      for (const id of Object.keys(FALLBACK) as RoomId[]) {
+        const room = scenes?.rooms?.[id];
+        if (!room?.elements) continue;
+        // only pieces F13 has actually drawn; a room with none keeps its old set piece
+        const pieces = room.elements
+          .filter((e) => manifest?.drawn?.[`${id}/${e.id}`]?.file)
+          .map((e) => ({ ...e, url: `/world/${manifest!.drawn![`${id}/${e.id}`].file}` }))
+          .sort((a, b) => LAYER_ORDER[a.layer] - LAYER_ORDER[b.layer] || a.baseY - b.baseY);
+        // switch to the full scene only once most of it exists, never a lone lamp on an empty stage
+        if (pieces.length < Math.ceil(room.elements.length * 0.6)) continue;
+        out[id] = {
+          pieces,
+          palette: {
+            wall: room.wallColor || FALLBACK[id].wall,
+            floor: room.floorColor || FALLBACK[id].floor,
+            accent: room.accentColor || FALLBACK[id].accent,
+          },
+        };
+      }
+      scenesCached = out;
+      return out;
+    });
+  }
+  return scenesInflight;
+}
+
+/** Full room scenes, for rooms whose pieces have been drawn. */
+export function useRoomScenes(): Partial<Record<RoomId, RoomSceneArt>> {
+  const [scenes, setScenes] = useState<Partial<Record<RoomId, RoomSceneArt>>>(scenesCached ?? {});
+  useEffect(() => {
+    let alive = true;
+    void loadScenes().then((s) => alive && setScenes(s));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return scenes;
+}

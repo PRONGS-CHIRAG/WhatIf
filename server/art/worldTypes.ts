@@ -63,3 +63,45 @@ export interface WorldManifest {
   bibleVersion: number;
   assets: Record<string, WorldAssetRecord>;
 }
+
+/** One separately drawn piece of a room scene, placed on the stage by the client. */
+export interface SceneElement {
+  /** short slug, unique within the room; the drawing lives at /world/scene-<room>-<id>.svg */
+  id: string;
+  label: string;
+  /** one-subject F13 prompt, written once by the scene director and sent verbatim */
+  prompt: string;
+  /** back = on or against the far wall, mid = furniture standing on the floor, front = closest to the viewer */
+  layer: 'back' | 'mid' | 'front';
+  /** horizontal centre, % of stage width (0-100) */
+  x: number;
+  /** where the element's bottom edge sits, % of stage height from the top (wall/floor line is at 64) */
+  baseY: number;
+  /** drawn height, % of stage height */
+  height: number;
+}
+
+export interface RoomScene {
+  mood: string;
+  wallColor: string;
+  floorColor: string;
+  accentColor: string;
+  /** one paragraph describing the whole room as the player sees it */
+  description: string;
+  elements: SceneElement[];
+}
+
+/**
+ * Written ONCE by the scene director (Gemini 4 Neon) and frozen: no reviewer,
+ * revision or redraft ever changes these prompts. To get new prompts, delete
+ * public/world/scenes.json on purpose.
+ */
+export interface WorldScenes {
+  version: number;
+  createdAt: string;
+  model: string;
+  frozen: true;
+  rooms: Record<RoomId, RoomScene>;
+  /** full-body character prompts with explicit facial features */
+  characters: Record<NpcId, { prompt: string }>;
+}

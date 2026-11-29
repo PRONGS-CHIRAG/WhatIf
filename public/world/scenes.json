@@ -1,0 +1,664 @@
+{
+  "version": 1795916174792,
+  "createdAt": "2026-11-29T01:36:14.792Z",
+  "model": "gemini-4-neon",
+  "frozen": true,
+  "rooms": {
+    "lobby": {
+      "description": "The public entrance of Meridian Trust blends old-world banking dignity with bright neighborhood hospitality. Warm sandstone walls frame fluted cream marble pillars, brass pendant globes, a round brass clock, and a gilt-framed riverside painting above a long walnut reception counter staffed by a smiling clerk with a computer and visitor tablet stand. To the left, a customer relaxes in a tan leather armchair beside a low magazine table, while to the right a tall kentia palm and burgundy velvet queue ropes guide visitors across a patterned carpet runner.",
+      "mood": "Warm, polished, and welcoming",
+      "wallColor": "#C8B498",
+      "floorColor": "#7D746A",
+      "accentColor": "#963E3E",
+      "elements": [
+        {
+          "id": "marble_pillar_left",
+          "label": "Left Marble Pillar",
+          "prompt": "A tall fluted cream marble architectural pillar with a carved brass capital and stepped stone base, front view.",
+          "layer": "back",
+          "x": 10,
+          "baseY": 66,
+          "height": 64
+        },
+        {
+          "id": "marble_pillar_right",
+          "label": "Right Marble Pillar",
+          "prompt": "A tall fluted cream marble architectural pillar with a decorative bronze capital and square stone plinth, front view.",
+          "layer": "back",
+          "x": 90,
+          "baseY": 66,
+          "height": 64
+        },
+        {
+          "id": "pendant_light_left",
+          "label": "Left Pendant Lamp",
+          "prompt": "A hanging brass globe pendant ceiling lamp with a frosted warm glass shade and slender bronze rod, front view.",
+          "layer": "back",
+          "x": 30,
+          "baseY": 22,
+          "height": 15
+        },
+        {
+          "id": "pendant_light_right",
+          "label": "Right Pendant Lamp",
+          "prompt": "A hanging brass globe pendant ceiling lamp with a frosted warm glass shade and slender bronze rod, front view.",
+          "layer": "back",
+          "x": 70,
+          "baseY": 22,
+          "height": 15
+        },
+        {
+          "id": "wall_clock",
+          "label": "Brass Wall Clock",
+          "prompt": "A large round brushed brass wall clock with dark metal hands and a plain cream face without numbers, front view.",
+          "layer": "back",
+          "x": 50,
+          "baseY": 32,
+          "height": 16
+        },
+        {
+          "id": "framed_river_painting",
+          "label": "Framed Painting",
+          "prompt": "A gilt-framed oil painting of a calm stone river bridge at sunset in warm ochre and sandstone tones, front view.",
+          "layer": "back",
+          "x": 23,
+          "baseY": 46,
+          "height": 19
+        },
+        {
+          "id": "reception_desk_clerk",
+          "label": "Reception Desk and Clerk",
+          "prompt": "A bank receptionist in a terracotta silk blouse with curly dark hair, brown eyes, neat eyebrows, small nose, warm smile and visible ears, seated behind a walnut reception counter with a computer monitor and tablet stand, front view.",
+          "layer": "mid",
+          "x": 52,
+          "baseY": 75,
+          "height": 34
+        },
+        {
+          "id": "waiting_customer",
+          "label": "Waiting Customer",
+          "prompt": "A middle-aged man in a slate-blue tweed jacket with short sandy hair, hazel eyes, thick eyebrows, straight nose, calm mouth and visible ears, seated in a tan leather armchair holding a folded magazine, front view.",
+          "layer": "mid",
+          "x": 24,
+          "baseY": 82,
+          "height": 34
+        },
+        {
+          "id": "magazine_side_table",
+          "label": "Magazine Table",
+          "prompt": "A low round walnut lobby side table holding stacked glossy financial magazines and a small ceramic vase of white lilies, front view.",
+          "layer": "mid",
+          "x": 11,
+          "baseY": 86,
+          "height": 18
+        },
+        {
+          "id": "potted_palm",
+          "label": "Potted Kentia Palm",
+          "prompt": "A lush indoor kentia palm plant with arching green fronds growing in a heavy ribbed sandstone ceramic planter, front view.",
+          "layer": "mid",
+          "x": 82,
+          "baseY": 78,
+          "height": 38
+        },
+        {
+          "id": "velvet_stanchions",
+          "label": "Velvet Rope Stanchions",
+          "prompt": "Two polished brass queue stanchion posts linked by a draped deep burgundy velvet rope with gleaming brass clasps, front view.",
+          "layer": "front",
+          "x": 82,
+          "baseY": 94,
+          "height": 22
+        },
+        {
+          "id": "lobby_runner",
+          "label": "Lobby Carpet Runner",
+          "prompt": "A wide flat woven burgundy and gold geometric patterned lobby carpet runner lying smoothly across the stone floor, front view.",
+          "layer": "front",
+          "x": 50,
+          "baseY": 98,
+          "height": 12
+        }
+      ]
+    },
+    "breakroom": {
+      "description": "Tucked behind the branch corridor, the staff breakroom pairs calming artisanal sage walls with warm oak flooring and everyday office clutter. Pale oak wall cabinets hang over a butcher-block kitchenette counter crowned by a chrome Wi-Fi espresso machine with glowing blue lights, while a colleague pours hot water for tea beside a cork bulletin board covered in colourful pinned notes. A stainless refrigerator full of magnets anchors the right wall near a water cooler and a cosy rust-orange sofa, balanced on the left by a round wooden cafe table set with pastries and a teapot.",
+      "mood": "Relaxed, lived-in, and collegial",
+      "wallColor": "#95A894",
+      "floorColor": "#8C745C",
+      "accentColor": "#C46D4B",
+      "elements": [
+        {
+          "id": "wall_cabinets",
+          "label": "Kitchen Wall Cabinets",
+          "prompt": "A row of pale oak kitchen wall cabinets with brushed copper handles and an open shelf holding colourful ceramic mugs, front view.",
+          "layer": "back",
+          "x": 26,
+          "baseY": 36,
+          "height": 22
+        },
+        {
+          "id": "hanging_lamp",
+          "label": "Terracotta Pendant Lamp",
+          "prompt": "A matte terracotta enamel dome ceiling pendant light hanging from a braided dark fabric cord, front view.",
+          "layer": "back",
+          "x": 47,
+          "baseY": 22,
+          "height": 14
+        },
+        {
+          "id": "cork_pinboard",
+          "label": "Staff Cork Pinboard",
+          "prompt": "A wooden-framed cork bulletin board pinned with colourful paper flyers, pastel sticky notes and brass thumbtacks, front view.",
+          "layer": "back",
+          "x": 64,
+          "baseY": 44,
+          "height": 20
+        },
+        {
+          "id": "espresso_counter",
+          "label": "Espresso Machine Counter",
+          "prompt": "A butcher-block kitchen counter topped with a gleaming chrome smart espresso machine with glowing blue indicator lights, stainless steam wand and stacked white cups, front view.",
+          "layer": "back",
+          "x": 25,
+          "baseY": 67,
+          "height": 32
+        },
+        {
+          "id": "stainless_fridge",
+          "label": "Breakroom Refrigerator",
+          "prompt": "A tall brushed stainless steel breakroom refrigerator decorated with colourful round magnets and small blank paper notes, front view.",
+          "layer": "back",
+          "x": 86,
+          "baseY": 67,
+          "height": 48
+        },
+        {
+          "id": "staff_making_tea",
+          "label": "Clerk Making Tea",
+          "prompt": "A bank clerk in a dusty rose cardigan with short blonde hair, blue eyes, soft eyebrows, small nose, gentle smile and visible ears, standing beside a wooden counter pouring hot water from a steel kettle into a mug, front view.",
+          "layer": "mid",
+          "x": 46,
+          "baseY": 74,
+          "height": 42
+        },
+        {
+          "id": "water_cooler",
+          "label": "Office Water Cooler",
+          "prompt": "A white freestanding office water cooler topped with a translucent blue five-gallon water jug and a side tube of paper cups, front view.",
+          "layer": "mid",
+          "x": 71,
+          "baseY": 72,
+          "height": 34
+        },
+        {
+          "id": "round_cafe_table",
+          "label": "Round Breakroom Table",
+          "prompt": "A round pale wood breakroom dining table set with a red ceramic teapot, a plate of croissants and two bentwood cafe chairs, front view.",
+          "layer": "mid",
+          "x": 20,
+          "baseY": 85,
+          "height": 26
+        },
+        {
+          "id": "lounge_sofa",
+          "label": "Breakroom Sofa",
+          "prompt": "A mid-century rust-orange fabric two-seater breakroom sofa with tapered wooden legs and two sage-green throw pillows, front view.",
+          "layer": "mid",
+          "x": 79,
+          "baseY": 85,
+          "height": 28
+        },
+        {
+          "id": "recycling_bin",
+          "label": "Steel Recycling Bin",
+          "prompt": "A brushed steel dual-compartment office kitchen waste and recycling bin with blue and grey flip lids, front view.",
+          "layer": "front",
+          "x": 10,
+          "baseY": 95,
+          "height": 20
+        },
+        {
+          "id": "woven_rug",
+          "label": "Braided Kitchen Rug",
+          "prompt": "A flat braided cream and sage-green oval cotton kitchen floor rug lying smoothly along the foreground, front view.",
+          "layer": "front",
+          "x": 50,
+          "baseY": 98,
+          "height": 11
+        }
+      ]
+    },
+    "vp_office": {
+      "description": "Richard Sterling's branch manager office exudes quiet corporate ambition with muted lavender-slate walls, rich walnut carpeting, and antique brass fixtures. A wide Venetian-blind window spans the back wall behind a gleaming mahogany executive desk and tufted cognac leather chair, flanked by a tall trophy-filled bookcase on the left and a sepia framed photograph of a 1930s storefront on the right. An executive assistant sorts folders at a side credenza while a leather golf bag stuffed with polished irons leans proudly near a tall potted fiddle-leaf fig above a patterned Persian rug.",
+      "mood": "Authoritative, polished, and status-conscious",
+      "wallColor": "#8D8596",
+      "floorColor": "#5E534C",
+      "accentColor": "#B89042",
+      "elements": [
+        {
+          "id": "office_window",
+          "label": "Executive Glass Window",
+          "prompt": "A wide floor-to-ceiling office glass window with dark bronze mullions and half-open warm wooden Venetian blinds showing soft daylight, front view.",
+          "layer": "back",
+          "x": 50,
+          "baseY": 50,
+          "height": 36
+        },
+        {
+          "id": "wall_bookcase",
+          "label": "Mahogany Bookcase",
+          "prompt": "A tall dark mahogany executive bookcase filled with hardcover leather finance books, brass bookends and a silver golf trophy, front view.",
+          "layer": "back",
+          "x": 15,
+          "baseY": 66,
+          "height": 50
+        },
+        {
+          "id": "framed_storefront_photo",
+          "label": "Historic Family Photo",
+          "prompt": "An antique bronze-framed sepia photograph of a small historic stone bank storefront from the nineteen thirties, front view.",
+          "layer": "back",
+          "x": 83,
+          "baseY": 44,
+          "height": 20
+        },
+        {
+          "id": "wall_sconce_left",
+          "label": "Left Brass Sconce",
+          "prompt": "A sleek antique brass vertical wall sconce lamp with a warm frosted cylindrical glass diffuser, front view.",
+          "layer": "back",
+          "x": 31,
+          "baseY": 32,
+          "height": 14
+        },
+        {
+          "id": "wall_sconce_right",
+          "label": "Right Brass Sconce",
+          "prompt": "A sleek antique brass vertical wall sconce lamp with a warm frosted cylindrical glass diffuser, front view.",
+          "layer": "back",
+          "x": 69,
+          "baseY": 32,
+          "height": 14
+        },
+        {
+          "id": "leather_chair",
+          "label": "Executive Leather Chair",
+          "prompt": "A high-backed tufted cognac brown leather executive swivel chair with brass stud trim and polished wooden armrests, front view.",
+          "layer": "mid",
+          "x": 50,
+          "baseY": 72,
+          "height": 28
+        },
+        {
+          "id": "executive_desk",
+          "label": "Mahogany Executive Desk",
+          "prompt": "A wide polished mahogany executive desk holding a green banker lamp, a curved computer monitor, a leather desk blotter and a silver badge lanyard, front view.",
+          "layer": "mid",
+          "x": 50,
+          "baseY": 79,
+          "height": 29
+        },
+        {
+          "id": "office_assistant",
+          "label": "Assistant at Credenza",
+          "prompt": "An office assistant in a soft peach blouse with straight chestnut hair, green eyes, neat eyebrows, small nose, polite smile and visible ears, seated at a walnut credenza sorting cream folders, front view.",
+          "layer": "mid",
+          "x": 22,
+          "baseY": 83,
+          "height": 34
+        },
+        {
+          "id": "golf_bag",
+          "label": "Leather Golf Bag",
+          "prompt": "A dark navy and tan leather standing golf bag packed with gleaming steel irons, wooden drivers and striped knit club covers, front view.",
+          "layer": "mid",
+          "x": 84,
+          "baseY": 79,
+          "height": 34
+        },
+        {
+          "id": "potted_ficus",
+          "label": "Fiddle-Leaf Fig Tree",
+          "prompt": "A tall indoor fiddle-leaf fig tree with large glossy dark green leaves planted in a hammered brass pot, front view.",
+          "layer": "front",
+          "x": 90,
+          "baseY": 94,
+          "height": 34
+        },
+        {
+          "id": "persian_rug",
+          "label": "Executive Persian Rug",
+          "prompt": "A flat traditional woven burgundy, navy and gold patterned executive office wool rug lying smoothly on the floor, front view.",
+          "layer": "front",
+          "x": 50,
+          "baseY": 98,
+          "height": 12
+        }
+      ]
+    },
+    "server_closet": {
+      "description": "Cool, humming, and tightly packed, the restricted server closet drops the palette into dim slate-teal walls and anti-static dark grey flooring under buzzing overhead LED strips and a heavy cooling unit. Three towering black steel racks dominate the rear wall with blinking server blades, neatly combed bundles of colour-coded network patch cables, and stacked security video recorders. A rolling metal IT cart stands ready with a monitor fringed in blank yellow and pink sticky notes beside a battery tower, a utility crate of spare cables, and a ribbed rubber floor mat.",
+      "mood": "Cool, technical, and quietly obsessive",
+      "wallColor": "#47686D",
+      "floorColor": "#4A5359",
+      "accentColor": "#45B0A2",
+      "elements": [
+        {
+          "id": "fluorescent_light_left",
+          "label": "Left Overhead LED Strip",
+          "prompt": "A long suspended industrial silver LED shop light fixture glowing with cool pale blue-white illumination, front view.",
+          "layer": "back",
+          "x": 28,
+          "baseY": 18,
+          "height": 10
+        },
+        {
+          "id": "fluorescent_light_right",
+          "label": "Right Overhead LED Strip",
+          "prompt": "A long suspended industrial silver LED shop light fixture glowing with cool pale blue-white illumination, front view.",
+          "layer": "back",
+          "x": 72,
+          "baseY": 18,
+          "height": 10
+        },
+        {
+          "id": "ac_cooling_unit",
+          "label": "Wall Cooling Unit",
+          "prompt": "A heavy grey wall-mounted server room split air-conditioning unit with louvered metal vents and a tiny green power light, front view.",
+          "layer": "back",
+          "x": 50,
+          "baseY": 28,
+          "height": 15
+        },
+        {
+          "id": "server_rack_left",
+          "label": "Blade Server Rack",
+          "prompt": "A tall black perforated steel server rack filled with stacked blade servers, blinking green and amber indicator lights and tidy blue cables, front view.",
+          "layer": "back",
+          "x": 18,
+          "baseY": 67,
+          "height": 54
+        },
+        {
+          "id": "server_rack_center",
+          "label": "Network Patch Rack",
+          "prompt": "A tall black open-frame network patch rack densely woven with neatly organised bright yellow, cyan and orange ethernet patch cables, front view.",
+          "layer": "back",
+          "x": 50,
+          "baseY": 67,
+          "height": 54
+        },
+        {
+          "id": "server_rack_right",
+          "label": "CCTV Recorder Rack",
+          "prompt": "A tall dark steel security recording rack housing stacked digital video recorders, cooling fans and glowing teal status strips, front view.",
+          "layer": "back",
+          "x": 82,
+          "baseY": 67,
+          "height": 54
+        },
+        {
+          "id": "sticky_note_workstation",
+          "label": "Rolling IT Workstation",
+          "prompt": "A compact metal rolling IT cart holding a dark computer monitor edged with yellow and pink blank sticky notes, a keyboard and a glass cold-brew bottle, front view.",
+          "layer": "mid",
+          "x": 34,
+          "baseY": 82,
+          "height": 32
+        },
+        {
+          "id": "ups_battery_tower",
+          "label": "Backup Battery Tower",
+          "prompt": "A boxy matte-black uninterruptible power supply battery tower with front cooling grilles and a tiny glowing blue status light, front view.",
+          "layer": "mid",
+          "x": 69,
+          "baseY": 80,
+          "height": 28
+        },
+        {
+          "id": "cable_spool_crate",
+          "label": "Spare Cable Crate",
+          "prompt": "A sturdy grey plastic utility crate brimming with neatly coiled blue and yellow network cables and a red crimping tool, front view.",
+          "layer": "front",
+          "x": 13,
+          "baseY": 94,
+          "height": 20
+        },
+        {
+          "id": "antistatic_mat",
+          "label": "Anti-Static Floor Mat",
+          "prompt": "A flat dark charcoal ribbed rubber anti-static server room floor mat with yellow borders along the edges, front view.",
+          "layer": "front",
+          "x": 50,
+          "baseY": 98,
+          "height": 10
+        }
+      ]
+    },
+    "antechamber": {
+      "description": "The vault ante-chamber feels like the steel throat of a fortress, clad in brushed titanium walls and dark reinforced slate flooring under dual ceiling dome cameras and a warm amber status bar. Centered in the rear bulkhead stands the massive circular steel vault door with its three-spoke wheel, flanked by a glowing blue manager override keypad on the left and a red fire-safety failsafe control box on the right. In the middle ground, a dark steel security console bristles with monitoring screens opposite a badge-reader pedestal, steel floor bollards, and a diamond-plate floor mat.",
+      "mood": "Vigilant, austere, and high-security",
+      "wallColor": "#737F8A",
+      "floorColor": "#4D555C",
+      "accentColor": "#CC8B33",
+      "elements": [
+        {
+          "id": "security_beacon",
+          "label": "Amber Status Light",
+          "prompt": "A rectangular brushed steel wall-mounted security status light bar glowing softly through a warm amber glass lens, front view.",
+          "layer": "back",
+          "x": 50,
+          "baseY": 16,
+          "height": 10
+        },
+        {
+          "id": "security_camera_left",
+          "label": "Left Dome Camera",
+          "prompt": "A dark tinted hemispherical ceiling-mounted security dome camera inside a brushed steel housing with a tiny red recording light, front view.",
+          "layer": "back",
+          "x": 14,
+          "baseY": 22,
+          "height": 12
+        },
+        {
+          "id": "security_camera_right",
+          "label": "Right Dome Camera",
+          "prompt": "A dark tinted hemispherical ceiling-mounted security dome camera inside a brushed steel housing with a tiny red recording light, front view.",
+          "layer": "back",
+          "x": 86,
+          "baseY": 22,
+          "height": 12
+        },
+        {
+          "id": "vault_door_closed",
+          "label": "Closed Steel Vault Door",
+          "prompt": "A massive circular brushed titanium bank vault door set in a riveted steel bulkhead with heavy locking bolts and a gleaming three-spoke steel wheel, front view.",
+          "layer": "back",
+          "x": 50,
+          "baseY": 67,
+          "height": 52
+        },
+        {
+          "id": "override_keypad",
+          "label": "Manager Override Panel",
+          "prompt": "A brushed steel wall-mounted security override keypad panel with glowing blue buttons, a brass key cylinder and a small amber indicator light, front view.",
+          "layer": "back",
+          "x": 25,
+          "baseY": 50,
+          "height": 18
+        },
+        {
+          "id": "failsafe_panel",
+          "label": "Fire Failsafe Control Box",
+          "prompt": "A heavy red metal fire-safety wall control box with a hinged clear glass cover, an illuminated amber toggle switch and armoured steel pipe, front view.",
+          "layer": "back",
+          "x": 75,
+          "baseY": 50,
+          "height": 18
+        },
+        {
+          "id": "security_desk",
+          "label": "Security Monitor Console",
+          "prompt": "A reinforced dark grey steel security console desk topped with three dark monitors showing faint grayscale hallways, a desk microphone and a black binder, front view.",
+          "layer": "mid",
+          "x": 22,
+          "baseY": 82,
+          "height": 32
+        },
+        {
+          "id": "badge_scanner_post",
+          "label": "Badge Access Pedestal",
+          "prompt": "A sleek brushed steel waist-high security access pedestal topped with an angled black glass badge reader glowing with a thin green light strip, front view.",
+          "layer": "mid",
+          "x": 78,
+          "baseY": 80,
+          "height": 30
+        },
+        {
+          "id": "steel_bollards",
+          "label": "Steel Floor Bollards",
+          "prompt": "A pair of heavy brushed stainless steel cylindrical security floor bollards with recessed warm amber LED light rings, front view.",
+          "layer": "front",
+          "x": 88,
+          "baseY": 94,
+          "height": 22
+        },
+        {
+          "id": "steel_floor_plate",
+          "label": "Diamond-Plate Threshold Mat",
+          "prompt": "A flat dark gunmetal diamond-plate steel threshold mat lying flush across the reinforced ante-chamber floor, front view.",
+          "layer": "front",
+          "x": 50,
+          "baseY": 98,
+          "height": 10
+        }
+      ]
+    },
+    "vault": {
+      "description": "Inside the Meridian Vault, cold security gives way to theatrical luxury in deep royal emerald walls, dark polished slate floors, and gleaming bullion gold. Caged antique brass ceiling lamps illuminate towering walls of brushed brass and steel safe-deposit boxes flanking a heavy central shelving rack stacked high with pyramids of polished gold bars. A baize-topped inspection table sits centrally between a glass cabinet of sealed metallic hardware wallets and a loaded brass bullion trolley, anchored in front by an antique iron lockbox safe and a gold-trimmed emerald wool runner.",
+      "mood": "Opulent, hushed, and triumphant",
+      "wallColor": "#2E5E4E",
+      "floorColor": "#3B4945",
+      "accentColor": "#D6A83A",
+      "elements": [
+        {
+          "id": "vault_lamp_left",
+          "label": "Left Brass Vault Lamp",
+          "prompt": "A caged antique brass industrial vault ceiling light fixture glowing warmly through thick ribbed glass, front view.",
+          "layer": "back",
+          "x": 26,
+          "baseY": 20,
+          "height": 14
+        },
+        {
+          "id": "vault_lamp_right",
+          "label": "Right Brass Vault Lamp",
+          "prompt": "A caged antique brass industrial vault ceiling light fixture glowing warmly through thick ribbed glass, front view.",
+          "layer": "back",
+          "x": 74,
+          "baseY": 20,
+          "height": 14
+        },
+        {
+          "id": "deposit_boxes_left",
+          "label": "Brass Safe-Deposit Wall",
+          "prompt": "A tall floor-to-ceiling bank wall unit of gleaming brushed brass safe-deposit boxes with tiny twin keyholes and polished steel trim, front view.",
+          "layer": "back",
+          "x": 16,
+          "baseY": 66,
+          "height": 52
+        },
+        {
+          "id": "gold_bullion_rack",
+          "label": "Gold Bullion Shelving",
+          "prompt": "A heavy reinforced dark emerald steel vault shelving unit stacked high with neat gleaming pyramids of polished gold bullion bars, front view.",
+          "layer": "back",
+          "x": 50,
+          "baseY": 67,
+          "height": 50
+        },
+        {
+          "id": "deposit_boxes_right",
+          "label": "Steel Safe-Deposit Wall",
+          "prompt": "A tall floor-to-ceiling bank wall unit of brushed stainless steel and brass safe-deposit lockers with recessed finger pulls, front view.",
+          "layer": "back",
+          "x": 84,
+          "baseY": 66,
+          "height": 52
+        },
+        {
+          "id": "inspection_table",
+          "label": "Vault Inspection Table",
+          "prompt": "A heavy dark steel vault inspection table topped with deep green baize cloth, a brass balance scale and a small velvet tray of gold coins, front view.",
+          "layer": "mid",
+          "x": 50,
+          "baseY": 78,
+          "height": 24
+        },
+        {
+          "id": "hardware_wallet_case",
+          "label": "Hardware Wallet Cabinet",
+          "prompt": "A sturdy dark emerald and brass glass display cabinet holding rows of sleek matte-black metallic hardware wallets inside clear protective acrylic seals, front view.",
+          "layer": "mid",
+          "x": 24,
+          "baseY": 82,
+          "height": 32
+        },
+        {
+          "id": "bullion_trolley",
+          "label": "Gold Bullion Trolley",
+          "prompt": "A heavy-duty brass-framed steel bank bullion hand trolley on rubber casters loaded with stacked gold bars and a sealed leather pouch, front view.",
+          "layer": "mid",
+          "x": 76,
+          "baseY": 82,
+          "height": 28
+        },
+        {
+          "id": "floor_safe_box",
+          "label": "Antique Iron Floor Safe",
+          "prompt": "A compact riveted dark green iron antique lockbox safe resting on the floor with a gleaming brass combination dial, front view.",
+          "layer": "front",
+          "x": 12,
+          "baseY": 94,
+          "height": 22
+        },
+        {
+          "id": "vault_carpet_runner",
+          "label": "Emerald Vault Runner",
+          "prompt": "A flat royal emerald wool carpet runner edged with woven gold geometric borders lying smoothly on the stone vault floor, front view.",
+          "layer": "front",
+          "x": 50,
+          "baseY": 98,
+          "height": 11
+        }
+      ]
+    }
+  },
+  "characters": {
+    "richard": {
+      "prompt": "A tall broad-shouldered man in his early fifties with neatly combed silver-grey hair and a trimmed grey beard, wearing a charcoal three-piece suit, a burgundy silk tie, polished black oxford shoes and a gold wristwatch, holding a brown leather folio, with sharp steel-blue eyes, firm eyebrows, a straight nose, a confident slight smirk and both ears visible, standing, full body, front view."
+    },
+    "alex": {
+      "prompt": "A lean man in his late twenties with short black hair and black rectangular glasses, wearing a dark green zip hoodie over a grey t-shirt, black jeans, white sneakers and a staff lanyard, holding an open silver laptop, with dark brown eyes behind his lenses, sceptical eyebrows, a straight nose, a wry half-smile and both ears visible, standing, full body, front view."
+    },
+    "sarah": {
+      "prompt": "A woman in her mid thirties with shoulder-length auburn hair in a low ponytail, wearing a navy blue blazer, a white blouse, grey trousers and low black heels, holding a blue clipboard and a white tea mug, with warm hazel eyes, soft arched eyebrows, a delicate nose, a welcoming gentle smile and both ears visible, standing, full body, front view."
+    },
+    "elena": {
+      "prompt": "A slim athletic woman in her late thirties with long dark brown hair in a sleek bun, wearing a black turtleneck, a fitted dark grey blazer, black trousers and black ankle boots, a silver badge clipped at her waist, holding a black tablet, with watchful dark brown eyes, focused straight eyebrows, a sharp nose, a composed unsmiling mouth and both ears visible, standing, full body, front view."
+    },
+    "jamie": {
+      "prompt": "A cheerful young man in his early twenties with curly light-brown hair, wearing a light blue button-down shirt with rolled sleeves, tan chinos, white sneakers and a red-and-white striped football scarf, holding a smartphone, with bright green eyes, expressive lifted eyebrows, a friendly button nose, a wide enthusiastic grin and both ears visible, standing, full body, front view."
+    },
+    "victoria": {
+      "prompt": "An elegant woman in her late forties with a sleek chin-length black bob, wearing a camel wool coat over an emerald green silk dress, gold hoop earrings and nude heels, holding a fan of colourful fabric swatches, with poised dark amber eyes, sculpted eyebrows, a refined nose, a confident knowing smile and ears visible beside her hair, standing, full body, front view."
+    },
+    "marcus": {
+      "prompt": "A friendly stocky man in his early forties with short wavy black hair and a neat black beard, wearing a mustard-yellow cardigan over a white shirt, brown corduroy trousers and brown loafers, holding a thick old history book, with lively warm brown eyes, expressive thick eyebrows, a broad nose, a hearty approachable smile and both ears visible, standing, full body, front view."
+    },
+    "margaret": {
+      "prompt": "A small dignified elderly woman of about ninety with soft white hair in a neat bun and round gold-rimmed reading glasses, wearing a lavender knitted cardigan over a floral blouse, a long grey skirt and sensible black shoes, holding a folded newspaper and a pencil, with bright pale-blue eyes, gently arched silver eyebrows, a small nose, a warm knowing smile and both ears visible, standing, full body, front view."
+    }
+  }
+}

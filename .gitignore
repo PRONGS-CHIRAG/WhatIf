@@ -7,3 +7,11 @@ coverage/
 .env*
 !.env.example
 art-refs/
+
+# motion renders and generated media
+motion/**/out/
+motion/**/probe/
+motion/**/sub*/
+motion/**/*.mp3
+motion/**/*.mp4
+motion/**/*.wav

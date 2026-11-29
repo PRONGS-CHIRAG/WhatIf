@@ -1,0 +1,437 @@
+{
+  "scenesVersion": 1795916174792,
+  "drawn": {
+    "lobby/pendant_light_right": {
+      "file": "scene-lobby-pendant_light_right.svg",
+      "prompt": "A hanging brass globe pendant ceiling lamp with a frosted warm glass shade and slender bronze rod, front view.",
+      "f13Ms": 74348,
+      "generatedAt": "2026-11-29T01:40:36.092Z"
+    },
+    "lobby/marble_pillar_left": {
+      "file": "scene-lobby-marble_pillar_left.svg",
+      "prompt": "A tall fluted cream marble architectural pillar with a carved brass capital and stepped stone base, front view.",
+      "f13Ms": 40913,
+      "generatedAt": "2026-11-29T01:45:32.736Z"
+    },
+    "lobby/marble_pillar_right": {
+      "file": "scene-lobby-marble_pillar_right.svg",
+      "prompt": "A tall fluted cream marble architectural pillar with a decorative bronze capital and square stone plinth, front view.",
+      "f13Ms": 40923,
+      "generatedAt": "2026-11-29T01:45:32.745Z"
+    },
+    "lobby/pendant_light_left": {
+      "file": "scene-lobby-pendant_light_left.svg",
+      "prompt": "A hanging brass globe pendant ceiling lamp with a frosted warm glass shade and slender bronze rod, front view.",
+      "f13Ms": 1490,
+      "generatedAt": "2026-11-29T01:45:34.229Z"
+    },
+    "lobby/framed_river_painting": {
+      "file": "scene-lobby-framed_river_painting.svg",
+      "prompt": "A gilt-framed oil painting of a calm stone river bridge at sunset in warm ochre and sandstone tones, front view.",
+      "f13Ms": 48274,
+      "generatedAt": "2026-11-29T01:46:22.511Z"
+    },
+    "lobby/wall_clock": {
+      "file": "scene-lobby-wall_clock.svg",
+      "prompt": "A large round brushed brass wall clock with dark metal hands and a plain cream face without numbers, front view.",
+      "f13Ms": 59336,
+      "generatedAt": "2026-11-29T01:46:32.083Z"
+    },
+    "lobby/reception_desk_clerk": {
+      "file": "scene-lobby-reception_desk_clerk.svg",
+      "prompt": "A bank receptionist in a terracotta silk blouse with curly dark hair, brown eyes, neat eyebrows, small nose, warm smile and visible ears, seated behind a walnut reception counter with a computer monitor and tablet stand, front view.",
+      "f13Ms": 23084,
+      "generatedAt": "2026-11-29T01:46:45.599Z"
+    },
+    "lobby/waiting_customer": {
+      "file": "scene-lobby-waiting_customer.svg",
+      "prompt": "A middle-aged man in a slate-blue tweed jacket with short sandy hair, hazel eyes, thick eyebrows, straight nose, calm mouth and visible ears, seated in a tan leather armchair holding a folded magazine, front view.",
+      "f13Ms": 18080,
+      "generatedAt": "2026-11-29T01:46:50.165Z"
+    },
+    "lobby/magazine_side_table": {
+      "file": "scene-lobby-magazine_side_table.svg",
+      "prompt": "A low round walnut lobby side table holding stacked glossy financial magazines and a small ceramic vase of white lilies, front view.",
+      "f13Ms": 57727,
+      "generatedAt": "2026-11-29T01:47:43.327Z"
+    },
+    "lobby/potted_palm": {
+      "file": "scene-lobby-potted_palm.svg",
+      "prompt": "A lush indoor kentia palm plant with arching green fronds growing in a heavy ribbed sandstone ceramic planter, front view.",
+      "f13Ms": 64575,
+      "generatedAt": "2026-11-29T01:47:54.745Z"
+    },
+    "lobby/velvet_stanchions": {
+      "file": "scene-lobby-velvet_stanchions.svg",
+      "prompt": "Two polished brass queue stanchion posts linked by a draped deep burgundy velvet rope with gleaming brass clasps, front view.",
+      "f13Ms": 11876,
+      "generatedAt": "2026-11-29T01:47:55.204Z"
+    },
+    "breakroom/wall_cabinets": {
+      "file": "scene-breakroom-wall_cabinets.svg",
+      "prompt": "A row of pale oak kitchen wall cabinets with brushed copper handles and an open shelf holding colourful ceramic mugs, front view.",
+      "f13Ms": 56910,
+      "generatedAt": "2026-11-29T01:48:52.116Z"
+    },
+    "lobby/lobby_runner": {
+      "file": "scene-lobby-lobby_runner.svg",
+      "prompt": "A wide flat woven burgundy and gold geometric patterned lobby carpet runner lying smoothly across the stone floor, front view.",
+      "f13Ms": 59503,
+      "generatedAt": "2026-11-29T01:48:54.257Z"
+    },
+    "breakroom/hanging_lamp": {
+      "file": "scene-breakroom-hanging_lamp.svg",
+      "prompt": "A matte terracotta enamel dome ceiling pendant light hanging from a braided dark fabric cord, front view.",
+      "f13Ms": 10930,
+      "generatedAt": "2026-11-29T01:49:03.048Z"
+    },
+    "breakroom/cork_pinboard": {
+      "file": "scene-breakroom-cork_pinboard.svg",
+      "prompt": "A wooden-framed cork bulletin board pinned with colourful paper flyers, pastel sticky notes and brass thumbtacks, front view.",
+      "f13Ms": 24018,
+      "generatedAt": "2026-11-29T01:49:18.279Z"
+    },
+    "breakroom/espresso_counter": {
+      "file": "scene-breakroom-espresso_counter.svg",
+      "prompt": "A butcher-block kitchen counter topped with a gleaming chrome smart espresso machine with glowing blue indicator lights, stainless steam wand and stacked white cups, front view.",
+      "f13Ms": 38032,
+      "generatedAt": "2026-11-29T01:49:41.084Z"
+    },
+    "breakroom/stainless_fridge": {
+      "file": "scene-breakroom-stainless_fridge.svg",
+      "prompt": "A tall brushed stainless steel breakroom refrigerator decorated with colourful round magnets and small blank paper notes, front view.",
+      "f13Ms": 31666,
+      "generatedAt": "2026-11-29T01:49:49.946Z"
+    },
+    "breakroom/water_cooler": {
+      "file": "scene-breakroom-water_cooler.svg",
+      "prompt": "A white freestanding office water cooler topped with a translucent blue five-gallon water jug and a side tube of paper cups, front view.",
+      "f13Ms": 52759,
+      "generatedAt": "2026-11-29T01:50:42.708Z"
+    },
+    "breakroom/staff_making_tea": {
+      "file": "scene-breakroom-staff_making_tea.svg",
+      "prompt": "A bank clerk in a dusty rose cardigan with short blonde hair, blue eyes, soft eyebrows, small nose, gentle smile and visible ears, standing beside a wooden counter pouring hot water from a steel kettle into a mug, front view.",
+      "f13Ms": 60816,
+      "generatedAt": "2026-11-29T01:50:48.953Z"
+    },
+    "breakroom/round_cafe_table": {
+      "file": "scene-breakroom-round_cafe_table.svg",
+      "prompt": "A round pale wood breakroom dining table set with a red ceramic teapot, a plate of croissants and two bentwood cafe chairs, front view.",
+      "f13Ms": 30723,
+      "generatedAt": "2026-11-29T01:51:13.434Z"
+    },
+    "breakroom/lounge_sofa": {
+      "file": "scene-breakroom-lounge_sofa.svg",
+      "prompt": "A mid-century rust-orange fabric two-seater breakroom sofa with tapered wooden legs and two sage-green throw pillows, front view.",
+      "f13Ms": 38037,
+      "generatedAt": "2026-11-29T01:51:41.383Z"
+    },
+    "breakroom/recycling_bin": {
+      "file": "scene-breakroom-recycling_bin.svg",
+      "prompt": "A brushed steel dual-compartment office kitchen waste and recycling bin with blue and grey flip lids, front view.",
+      "f13Ms": 77655,
+      "generatedAt": "2026-11-29T01:52:37.708Z"
+    },
+    "breakroom/woven_rug": {
+      "file": "scene-breakroom-woven_rug.svg",
+      "prompt": "A flat braided cream and sage-green oval cotton kitchen floor rug lying smoothly along the foreground, front view.",
+      "f13Ms": 41568,
+      "generatedAt": "2026-11-29T01:52:40.065Z"
+    },
+    "vp_office/wall_bookcase": {
+      "file": "scene-vp_office-wall_bookcase.svg",
+      "prompt": "A tall dark mahogany executive bookcase filled with hardcover leather finance books, brass bookends and a silver golf trophy, front view.",
+      "f13Ms": 29247,
+      "generatedAt": "2026-11-29T01:53:09.314Z"
+    },
+    "vp_office/office_window": {
+      "file": "scene-vp_office-office_window.svg",
+      "prompt": "A wide floor-to-ceiling office glass window with dark bronze mullions and half-open warm wooden Venetian blinds showing soft daylight, front view.",
+      "f13Ms": 55513,
+      "generatedAt": "2026-11-29T01:53:33.226Z"
+    },
+    "vp_office/framed_storefront_photo": {
+      "file": "scene-vp_office-framed_storefront_photo.svg",
+      "prompt": "An antique bronze-framed sepia photograph of a small historic stone bank storefront from the nineteen thirties, front view.",
+      "f13Ms": 39635,
+      "generatedAt": "2026-11-29T01:53:48.952Z"
+    },
+    "vp_office/wall_sconce_right": {
+      "file": "scene-vp_office-wall_sconce_right.svg",
+      "prompt": "A sleek antique brass vertical wall sconce lamp with a warm frosted cylindrical glass diffuser, front view.",
+      "f13Ms": 44744,
+      "generatedAt": "2026-11-29T01:54:33.698Z"
+    },
+    "vp_office/wall_sconce_left": {
+      "file": "scene-vp_office-wall_sconce_left.svg",
+      "prompt": "A sleek antique brass vertical wall sconce lamp with a warm frosted cylindrical glass diffuser, front view.",
+      "f13Ms": 44981,
+      "generatedAt": "2026-11-29T01:54:34.887Z"
+    },
+    "vp_office/leather_chair": {
+      "file": "scene-vp_office-leather_chair.svg",
+      "prompt": "A high-backed tufted cognac brown leather executive swivel chair with brass stud trim and polished wooden armrests, front view.",
+      "f13Ms": 56791,
+      "generatedAt": "2026-11-29T01:55:30.496Z"
+    },
+    "vp_office/executive_desk": {
+      "file": "scene-vp_office-executive_desk.svg",
+      "prompt": "A wide polished mahogany executive desk holding a green banker lamp, a curved computer monitor, a leather desk blotter and a silver badge lanyard, front view.",
+      "f13Ms": 69735,
+      "generatedAt": "2026-11-29T01:55:44.626Z"
+    },
+    "vp_office/office_assistant": {
+      "file": "scene-vp_office-office_assistant.svg",
+      "prompt": "An office assistant in a soft peach blouse with straight chestnut hair, green eyes, neat eyebrows, small nose, polite smile and visible ears, seated at a walnut credenza sorting cream folders, front view.",
+      "f13Ms": 27333,
+      "generatedAt": "2026-11-29T01:55:57.831Z"
+    },
+    "vp_office/golf_bag": {
+      "file": "scene-vp_office-golf_bag.svg",
+      "prompt": "A dark navy and tan leather standing golf bag packed with gleaming steel irons, wooden drivers and striped knit club covers, front view.",
+      "f13Ms": 20770,
+      "generatedAt": "2026-11-29T01:56:05.400Z"
+    },
+    "vp_office/potted_ficus": {
+      "file": "scene-vp_office-potted_ficus.svg",
+      "prompt": "A tall indoor fiddle-leaf fig tree with large glossy dark green leaves planted in a hammered brass pot, front view.",
+      "f13Ms": 37391,
+      "generatedAt": "2026-11-29T01:56:35.226Z"
+    },
+    "vp_office/persian_rug": {
+      "file": "scene-vp_office-persian_rug.svg",
+      "prompt": "A flat traditional woven burgundy, navy and gold patterned executive office wool rug lying smoothly on the floor, front view.",
+      "f13Ms": 43614,
+      "generatedAt": "2026-11-29T01:56:49.026Z"
+    },
+    "server_closet/fluorescent_light_left": {
+      "file": "scene-server_closet-fluorescent_light_left.svg",
+      "prompt": "A long suspended industrial silver LED shop light fixture glowing with cool pale blue-white illumination, front view.",
+      "f13Ms": 15490,
+      "generatedAt": "2026-11-29T01:56:50.717Z"
+    },
+    "server_closet/fluorescent_light_right": {
+      "file": "scene-server_closet-fluorescent_light_right.svg",
+      "prompt": "A long suspended industrial silver LED shop light fixture glowing with cool pale blue-white illumination, front view.",
+      "f13Ms": 17726,
+      "generatedAt": "2026-11-29T01:57:06.754Z"
+    },
+    "server_closet/ac_cooling_unit": {
+      "file": "scene-server_closet-ac_cooling_unit.svg",
+      "prompt": "A heavy grey wall-mounted server room split air-conditioning unit with louvered metal vents and a tiny green power light, front view.",
+      "f13Ms": 52076,
+      "generatedAt": "2026-11-29T01:57:49.214Z"
+    },
+    "server_closet/server_rack_left": {
+      "file": "scene-server_closet-server_rack_left.svg",
+      "prompt": "A tall black perforated steel server rack filled with stacked blade servers, blinking green and amber indicator lights and tidy blue cables, front view.",
+      "f13Ms": 47719,
+      "generatedAt": "2026-11-29T01:57:54.478Z"
+    },
+    "server_closet/server_rack_center": {
+      "file": "scene-server_closet-server_rack_center.svg",
+      "prompt": "A tall black open-frame network patch rack densely woven with neatly organised bright yellow, cyan and orange ethernet patch cables, front view.",
+      "f13Ms": 42192,
+      "generatedAt": "2026-11-29T01:58:31.418Z"
+    },
+    "server_closet/sticky_note_workstation": {
+      "file": "scene-server_closet-sticky_note_workstation.svg",
+      "prompt": "A compact metal rolling IT cart holding a dark computer monitor edged with yellow and pink blank sticky notes, a keyboard and a glass cold-brew bottle, front view.",
+      "f13Ms": 18733,
+      "generatedAt": "2026-11-29T01:58:50.154Z"
+    },
+    "server_closet/server_rack_right": {
+      "file": "scene-server_closet-server_rack_right.svg",
+      "prompt": "A tall dark steel security recording rack housing stacked digital video recorders, cooling fans and glowing teal status strips, front view.",
+      "f13Ms": 58364,
+      "generatedAt": "2026-11-29T01:58:52.847Z"
+    },
+    "server_closet/ups_battery_tower": {
+      "file": "scene-server_closet-ups_battery_tower.svg",
+      "prompt": "A boxy matte-black uninterruptible power supply battery tower with front cooling grilles and a tiny glowing blue status light, front view.",
+      "f13Ms": 36851,
+      "generatedAt": "2026-11-29T01:59:27.007Z"
+    },
+    "server_closet/cable_spool_crate": {
+      "file": "scene-server_closet-cable_spool_crate.svg",
+      "prompt": "A sturdy grey plastic utility crate brimming with neatly coiled blue and yellow network cables and a red crimping tool, front view.",
+      "f13Ms": 53490,
+      "generatedAt": "2026-11-29T01:59:46.341Z"
+    },
+    "server_closet/antistatic_mat": {
+      "file": "scene-server_closet-antistatic_mat.svg",
+      "prompt": "A flat dark charcoal ribbed rubber anti-static server room floor mat with yellow borders along the edges, front view.",
+      "f13Ms": 19852,
+      "generatedAt": "2026-11-29T01:59:46.861Z"
+    },
+    "antechamber/security_beacon": {
+      "file": "scene-antechamber-security_beacon.svg",
+      "prompt": "A rectangular brushed steel wall-mounted security status light bar glowing softly through a warm amber glass lens, front view.",
+      "f13Ms": 31648,
+      "generatedAt": "2026-11-29T02:00:17.990Z"
+    },
+    "antechamber/security_camera_left": {
+      "file": "scene-antechamber-security_camera_left.svg",
+      "prompt": "A dark tinted hemispherical ceiling-mounted security dome camera inside a brushed steel housing with a tiny red recording light, front view.",
+      "f13Ms": 36112,
+      "generatedAt": "2026-11-29T02:00:22.974Z"
+    },
+    "antechamber/security_camera_right": {
+      "file": "scene-antechamber-security_camera_right.svg",
+      "prompt": "A dark tinted hemispherical ceiling-mounted security dome camera inside a brushed steel housing with a tiny red recording light, front view.",
+      "f13Ms": 23396,
+      "generatedAt": "2026-11-29T02:00:41.389Z"
+    },
+    "antechamber/vault_door_closed": {
+      "file": "scene-antechamber-vault_door_closed.svg",
+      "prompt": "A massive circular brushed titanium bank vault door set in a riveted steel bulkhead with heavy locking bolts and a gleaming three-spoke steel wheel, front view.",
+      "f13Ms": 21761,
+      "generatedAt": "2026-11-29T02:00:44.738Z"
+    },
+    "antechamber/override_keypad": {
+      "file": "scene-antechamber-override_keypad.svg",
+      "prompt": "A brushed steel wall-mounted security override keypad panel with glowing blue buttons, a brass key cylinder and a small amber indicator light, front view.",
+      "f13Ms": 45211,
+      "generatedAt": "2026-11-29T02:01:26.602Z"
+    },
+    "antechamber/failsafe_panel": {
+      "file": "scene-antechamber-failsafe_panel.svg",
+      "prompt": "A heavy red metal fire-safety wall control box with a hinged clear glass cover, an illuminated amber toggle switch and armoured steel pipe, front view.",
+      "f13Ms": 49851,
+      "generatedAt": "2026-11-29T02:01:34.591Z"
+    },
+    "antechamber/security_desk": {
+      "file": "scene-antechamber-security_desk.svg",
+      "prompt": "A reinforced dark grey steel security console desk topped with three dark monitors showing faint grayscale hallways, a desk microphone and a black binder, front view.",
+      "f13Ms": 43733,
+      "generatedAt": "2026-11-29T02:02:10.339Z"
+    },
+    "antechamber/steel_bollards": {
+      "file": "scene-antechamber-steel_bollards.svg",
+      "prompt": "A pair of heavy brushed stainless steel cylindrical security floor bollards with recessed warm amber LED light rings, front view.",
+      "f13Ms": 12254,
+      "generatedAt": "2026-11-29T02:02:22.595Z"
+    },
+    "antechamber/badge_scanner_post": {
+      "file": "scene-antechamber-badge_scanner_post.svg",
+      "prompt": "A sleek brushed steel waist-high security access pedestal topped with an angled black glass badge reader glowing with a thin green light strip, front view.",
+      "f13Ms": 54269,
+      "generatedAt": "2026-11-29T02:02:28.861Z"
+    },
+    "antechamber/steel_floor_plate": {
+      "file": "scene-antechamber-steel_floor_plate.svg",
+      "prompt": "A flat dark gunmetal diamond-plate steel threshold mat lying flush across the reinforced ante-chamber floor, front view.",
+      "f13Ms": 26374,
+      "generatedAt": "2026-11-29T02:02:48.976Z"
+    },
+    "vault/vault_lamp_left": {
+      "file": "scene-vault-vault_lamp_left.svg",
+      "prompt": "A caged antique brass industrial vault ceiling light fixture glowing warmly through thick ribbed glass, front view.",
+      "f13Ms": 22337,
+      "generatedAt": "2026-11-29T02:02:51.199Z"
+    },
+    "vault/vault_lamp_right": {
+      "file": "scene-vault-vault_lamp_right.svg",
+      "prompt": "A caged antique brass industrial vault ceiling light fixture glowing warmly through thick ribbed glass, front view.",
+      "f13Ms": 13540,
+      "generatedAt": "2026-11-29T02:03:02.517Z"
+    },
+    "vault/deposit_boxes_left": {
+      "file": "scene-vault-deposit_boxes_left.svg",
+      "prompt": "A tall floor-to-ceiling bank wall unit of gleaming brushed brass safe-deposit boxes with tiny twin keyholes and polished steel trim, front view.",
+      "f13Ms": 34450,
+      "generatedAt": "2026-11-29T02:03:25.652Z"
+    },
+    "vault/gold_bullion_rack": {
+      "file": "scene-vault-gold_bullion_rack.svg",
+      "prompt": "A heavy reinforced dark emerald steel vault shelving unit stacked high with neat gleaming pyramids of polished gold bullion bars, front view.",
+      "f13Ms": 30662,
+      "generatedAt": "2026-11-29T02:03:33.183Z"
+    },
+    "vault/deposit_boxes_right": {
+      "file": "scene-vault-deposit_boxes_right.svg",
+      "prompt": "A tall floor-to-ceiling bank wall unit of brushed stainless steel and brass safe-deposit lockers with recessed finger pulls, front view.",
+      "f13Ms": 37890,
+      "generatedAt": "2026-11-29T02:04:03.548Z"
+    },
+    "vault/inspection_table": {
+      "file": "scene-vault-inspection_table.svg",
+      "prompt": "A heavy dark steel vault inspection table topped with deep green baize cloth, a brass balance scale and a small velvet tray of gold coins, front view.",
+      "f13Ms": 74758,
+      "generatedAt": "2026-11-29T02:04:47.944Z"
+    },
+    "vault/hardware_wallet_case": {
+      "file": "scene-vault-hardware_wallet_case.svg",
+      "prompt": "A sturdy dark emerald and brass glass display cabinet holding rows of sleek matte-black metallic hardware wallets inside clear protective acrylic seals, front view.",
+      "f13Ms": 49711,
+      "generatedAt": "2026-11-29T02:04:53.265Z"
+    },
+    "vault/bullion_trolley": {
+      "file": "scene-vault-bullion_trolley.svg",
+      "prompt": "A heavy-duty brass-framed steel bank bullion hand trolley on rubber casters loaded with stacked gold bars and a sealed leather pouch, front view.",
+      "f13Ms": 55117,
+      "generatedAt": "2026-11-29T02:05:43.064Z"
+    },
+    "vault/floor_safe_box": {
+      "file": "scene-vault-floor_safe_box.svg",
+      "prompt": "A compact riveted dark green iron antique lockbox safe resting on the floor with a gleaming brass combination dial, front view.",
+      "f13Ms": 49918,
+      "generatedAt": "2026-11-29T02:05:43.185Z"
+    },
+    "vault/vault_carpet_runner": {
+      "file": "scene-vault-vault_carpet_runner.svg",
+      "prompt": "A flat royal emerald wool carpet runner edged with woven gold geometric borders lying smoothly on the stone vault floor, front view.",
+      "f13Ms": 53612,
+      "generatedAt": "2026-11-29T02:06:36.678Z"
+    },
+    "npc-richard": {
+      "file": "npc-richard.svg",
+      "prompt": "A tall broad-shouldered man in his early fifties with neatly combed silver-grey hair and a trimmed grey beard, wearing a charcoal three-piece suit, a burgundy silk tie, polished black oxford shoes and a gold wristwatch, holding a brown leather folio, with sharp steel-blue eyes, firm eyebrows, a straight nose, a confident slight smirk and both ears visible, standing, full body, front view.",
+      "f13Ms": 58517,
+      "generatedAt": "2026-11-29T02:06:41.708Z"
+    },
+    "npc-alex": {
+      "file": "npc-alex.svg",
+      "prompt": "A lean man in his late twenties with short black hair and black rectangular glasses, wearing a dark green zip hoodie over a grey t-shirt, black jeans, white sneakers and a staff lanyard, holding an open silver laptop, with dark brown eyes behind his lenses, sceptical eyebrows, a straight nose, a wry half-smile and both ears visible, standing, full body, front view.",
+      "f13Ms": 60409,
+      "generatedAt": "2026-11-29T02:07:37.090Z"
+    },
+    "npc-sarah": {
+      "file": "npc-sarah.svg",
+      "prompt": "A woman in her mid thirties with shoulder-length auburn hair in a low ponytail, wearing a navy blue blazer, a white blouse, grey trousers and low black heels, holding a blue clipboard and a white tea mug, with warm hazel eyes, soft arched eyebrows, a delicate nose, a welcoming gentle smile and both ears visible, standing, full body, front view.",
+      "f13Ms": 62521,
+      "generatedAt": "2026-11-29T02:07:44.232Z"
+    },
+    "npc-jamie": {
+      "file": "npc-jamie.svg",
+      "prompt": "A cheerful young man in his early twenties with curly light-brown hair, wearing a light blue button-down shirt with rolled sleeves, tan chinos, white sneakers and a red-and-white striped football scarf, holding a smartphone, with bright green eyes, expressive lifted eyebrows, a friendly button nose, a wide enthusiastic grin and both ears visible, standing, full body, front view.",
+      "f13Ms": 49030,
+      "generatedAt": "2026-11-29T02:08:33.267Z"
+    },
+    "npc-elena": {
+      "file": "npc-elena.svg",
+      "prompt": "A slim athletic woman in her late thirties with long dark brown hair in a sleek bun, wearing a black turtleneck, a fitted dark grey blazer, black trousers and black ankle boots, a silver badge clipped at her waist, holding a black tablet, with watchful dark brown eyes, focused straight eyebrows, a sharp nose, a composed unsmiling mouth and both ears visible, standing, full body, front view.",
+      "f13Ms": 60433,
+      "generatedAt": "2026-11-29T02:08:37.528Z"
+    },
+    "npc-victoria": {
+      "file": "npc-victoria.svg",
+      "prompt": "An elegant woman in her late forties with a sleek chin-length black bob, wearing a camel wool coat over an emerald green silk dress, gold hoop earrings and nude heels, holding a fan of colourful fabric swatches, with poised dark amber eyes, sculpted eyebrows, a refined nose, a confident knowing smile and ears visible beside her hair, standing, full body, front view.",
+      "f13Ms": 27085,
+      "generatedAt": "2026-11-29T02:09:07.233Z"
+    },
+    "npc-marcus": {
+      "file": "npc-marcus.svg",
+      "prompt": "A friendly stocky man in his early forties with short wavy black hair and a neat black beard, wearing a mustard-yellow cardigan over a white shirt, brown corduroy trousers and brown loafers, holding a thick old history book, with lively warm brown eyes, expressive thick eyebrows, a broad nose, a hearty approachable smile and both ears visible, standing, full body, front view.",
+      "f13Ms": 30691,
+      "generatedAt": "2026-11-29T02:09:08.223Z"
+    },
+    "npc-margaret": {
+      "file": "npc-margaret.svg",
+      "prompt": "A small dignified elderly woman of about ninety with soft white hair in a neat bun and round gold-rimmed reading glasses, wearing a lavender knitted cardigan over a floral blouse, a long grey skirt and sensible black shoes, holding a folded newspaper and a pencil, with bright pale-blue eyes, gently arched silver eyebrows, a small nose, a warm knowing smile and both ears visible, standing, full body, front view.",
+      "f13Ms": 38798,
+      "generatedAt": "2026-11-29T02:09:46.034Z"
+    }
+  }
+}
