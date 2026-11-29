@@ -4,6 +4,10 @@
 
 **▶ Live app: [whatif-mawi.onrender.com](https://whatif-mawi.onrender.com/)** · **🎬 Demo video: [`motion/kill-chain-demo/out/kill-chain-demo.mp4`](motion/kill-chain-demo/out/kill-chain-demo.mp4)**
 
+
+
+
+
 WhatIf is a voice-first cybersecurity training game where you learn social engineering by *doing* it. You play an authorized red-teamer inside Meridian Trust, a fictional bank, and talk out loud to eight AI characters. Each one has their own memory, beliefs, voice and way of thinking, and they react live to what you say. Every attack you try ends with the defense that would have stopped it, so you leave knowing how people get fooled and how to protect against it.
 
 ---
