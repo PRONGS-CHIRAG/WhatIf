@@ -1,0 +1,68 @@
+{
+  "prompt": "A crisp, realistic 16:9 desktop screenshot of the Aikido Security web dashboard in light theme inside a thin minimal browser window bar. On the left, a dark indigo sidebar (#13112B) shows the violet geometric Aikido icon (#635BFF) beside white lowercase \"aikido\", a dark bordered org switcher \"Vault Corp\", and six icon-paired items: \"Feed\", \"Zen Firewall\" highlighted in a slate-purple pill (#2B2848), \"Repositories\", \"Clouds\", \"Reports\", and \"Settings\". Across the top of the light workspace (#F8F9FC) runs a slim white bar with an \"All Teams\" dropdown, search icon, \"Docs\", bell, and gear icons. Below, the header shows bold \"vault-gateway (production)\" beside a green banner \"Resolved — Services recovered\" (#ECFDF5 fill, #059669 text). Beneath sits a white incident card (1px #E5E7EB border, 12px radius, #10B981 left bar) reading \"Traffic flood blocked\", green pill \"Mitigated\", and \"Automatically blocked by Aikido Zen\". Centered is a wide white card titled \"Requests per minute\" with subtle horizontal y-axis gridlines and sequential x-axis ticks \"14:00\", \"14:15\", \"14:30\", \"14:45\", \"15:00\". Its realistic telemetry curve depicts an anomalous inbound traffic spike that was automatically blocked: organic baseline jitter climbs sharply into a coral-orange peak, with a vertical dashed line labelled \"Rate limiting applied\" aligned at the immediate drop back to normal baseline. Four white stat cards below show \"Requests blocked\" \"1.2M\", \"Malicious IPs blocked\" \"4,812\", \"Uptime\" \"100%\", and \"Response time\" \"84 ms\". Calm mood, geometric sans-serif font, pixel-sharp UI, perfectly spelled text, no browser clutter beyond a thin window bar, no people, no watermark.",
+  "scores": {
+    "realism": 6,
+    "textQuality": 7,
+    "brandFaithfulness": 6,
+    "readsAtAGlance": 7,
+    "overall": 7,
+    "textErrors": [],
+    "fixNotes": "- Replace the stylized 'A' icon with Aikido's real geometric arch mark and add the top-right user avatar and breadcrumbs. - Add subtle y-axis scale labels and a light violet UI accent to better match real product density and styling."
+  },
+  "allScores": [
+    {
+      "file": "render-1795919702003-1.jpg",
+      "model": "gemini-3-pro-image",
+      "realism": 5,
+      "textQuality": 6,
+      "brandFaithfulness": 6,
+      "readsAtAGlance": 7,
+      "overall": 6,
+      "textErrors": [
+        "0?:00 (malformed second x-axis timestamp)",
+        "Nonsensical x-axis sequence: 00:00, 0?:00, 04:00, 09:00, 00:00, 06:00, 02:00, 08:00, 1 hr"
+      ],
+      "fixNotes": "- Replace the nonsensical x-axis labels with sequential time ticks and add subtle y-axis gridlines. - Render a realistic telemetry curve instead of a geometric triangle, aligning the rate-limiting marker with the peak drop. - Add Aikido UI chrome (top bar, org switcher, sidebar icons) to move away from a flat mockup look."
+    },
+    {
+      "file": "render-1795919702003-2.jpg",
+      "model": "gemini-3-pro-image",
+      "realism": 6,
+      "textQuality": 7,
+      "brandFaithfulness": 6,
+      "readsAtAGlance": 7,
+      "overall": 7,
+      "textErrors": [],
+      "fixNotes": "- Replace the stylized 'A' icon with Aikido's real geometric arch mark and add the top-right user avatar and breadcrumbs. - Add subtle y-axis scale labels and a light violet UI accent to better match real product density and styling."
+    },
+    {
+      "file": "render-1795919702003-3.jpg",
+      "model": "gemini-3-pro-image",
+      "realism": 6,
+      "textQuality": 7,
+      "brandFaithfulness": 6,
+      "readsAtAGlance": 7,
+      "overall": 7,
+      "textErrors": [],
+      "fixNotes": "- Align pre- and post-spike chart baselines above zero with subtle telemetry variance. - Add sibling tabs beside Events and remove the faint tab-bar glow. - Style the All Teams breadcrumb as a pill dropdown to better match the references."
+    }
+  ],
+  "reviewNotes": [
+    "review 1: approve 10 — ",
+    "critic 1: 6 — - Replace the nonsensical x-axis labels with sequential time ticks and add subtle y-axis gridlines. - Render a realistic telemetry curve instead of a geometric triangle, aligning the rate-limiting marker with the peak drop. - Add Aikido UI chrome (top bar, org switcher, sidebar icons) to move away from a flat mockup look.",
+    "review 1: approve 9.5 — ",
+    "critic 2: 7 — - Replace the stylized 'A' icon with Aikido's real geometric arch mark and add the top-right user avatar and breadcrumbs. - Add subtle y-axis scale labels and a light violet UI accent to better match real product density and styling.",
+    "review 1: approve 10 — ",
+    "critic 3: 7 — - Align pre- and post-spike chart baselines above zero with subtle telemetry variance. - Add sibling tabs beside Events and remove the faint tab-bar glow. - Style the All Teams breadcrumb as a pill dropdown to better match the references."
+  ],
+  "references": [
+    "https://cdn.prod.website-files.com/642adcaf364024654c71df23/68b6f0ae11d14b6ab6cb3900_4617f969.png",
+    "https://icwt.cloud/aikido/screen-protect.jpg",
+    "https://cdn.prod.website-files.com/642adcaf364024654c71df23/69e75f38625993075f20721c_8e4efe22.png",
+    "https://help.aikido.dev/_assets/c82efe3403fc/Screenshot-2025-11-25-at-14.33.47.png",
+    "https://static.crozdesk.com/web_app_library/screenshots/images/000/151/836/original/aikido-security-screenshot-2.png?1742840704",
+    "https://appsecsanta.com/images/tools/aikido/attack-surface.webp"
+  ],
+  "model": "gemini-3-pro-image",
+  "createdAt": "2026-11-29T02:39:17.282Z"
+}
