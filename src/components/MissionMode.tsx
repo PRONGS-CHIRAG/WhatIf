@@ -29,13 +29,26 @@ import {
 import { NpcId } from '../types/game';
 import { useLiveVoice } from '../hooks/useLiveVoice';
 import { VoiceCube } from './VoiceCube';
+import { BreachAlarmOverlay } from './BreachAlarm';
+import { AikidoRecovery } from './AikidoRecovery';
+import { playBreachSiren, playCalmResolve, primeBreachAudio } from '../utils/breachSfx';
 
 interface MissionModeProps {
   muted: boolean;
   onExit: () => void;
 }
 
-type Phase = 'briefing' | 'beat' | 'debrief' | 'recap';
+type Phase = 'briefing' | 'beat' | 'debrief' | 'breach' | 'recovered' | 'recap';
+
+/** How long the red emergency alarm runs before Aikido takes over. */
+const BREACH_ALARM_MS = 2800;
+
+/** Dev shortcut: open the mission with ?missionPhase=breach|recovered to preview the finale. */
+const devStartPhase = (): Phase => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return 'briefing';
+  const p = new URLSearchParams(window.location.search).get('missionPhase');
+  return p === 'breach' || p === 'recovered' ? p : 'briefing';
+};
 type Speaker = 'player' | 'target' | null;
 
 /** F13 art path for a mission face. The player wears the spare "milo" cutout. */
@@ -54,7 +67,7 @@ const channelIcon = (beat: MissionBeat) => {
 
 export const MissionMode: React.FC<MissionModeProps> = ({ muted, onExit }) => {
   const palettes = useRoomPalettes();
-  const [phase, setPhase] = useState<Phase>('briefing');
+  const [phase, setPhase] = useState<Phase>(devStartPhase);
   const [scope, setScope] = useState<Record<VectorId, boolean>>(
     () => Object.fromEntries(MISSION_BEATS.map((b) => [b.id, true])) as Record<VectorId, boolean>
   );
@@ -71,6 +84,7 @@ export const MissionMode: React.FC<MissionModeProps> = ({ muted, onExit }) => {
 
   const startMission = () => {
     if (activeBeats.length === 0) return;
+    primeBreachAudio(); // unlock Web Audio inside this click so the finale can play later
     setBeatIdx(0);
     setCompleted([]);
     setHeat(0);
@@ -82,10 +96,27 @@ export const MissionMode: React.FC<MissionModeProps> = ({ muted, onExit }) => {
       if (!beat) return;
       setHeat((h) => Math.min(100, h + suspicionAdded));
       setCompleted((c) => (c.includes(beat.id) ? c : [...c, beat.id]));
-      setTimeout(() => setPhase('debrief'), 650);
+      // the botnet flood is the finale: alarm, then Aikido recovers the network
+      setTimeout(() => setPhase(beat.id === 'romance_ddos' ? 'breach' : 'debrief'), 650);
     },
     [beat]
   );
+
+  // finale: siren + red lights, then hand over to the calm Aikido scene
+  useEffect(() => {
+    if (phase !== 'breach') return;
+    const stop = muted ? () => {} : playBreachSiren(BREACH_ALARM_MS);
+    const t = setTimeout(() => setPhase('recovered'), BREACH_ALARM_MS);
+    return () => {
+      clearTimeout(t);
+      stop();
+    };
+  }, [phase, muted]);
+
+  useEffect(() => {
+    if (phase !== 'recovered' || muted) return;
+    return playCalmResolve();
+  }, [phase, muted]);
 
   const nextBeat = () => {
     if (beatIdx + 1 >= activeBeats.length) {
@@ -135,11 +166,32 @@ export const MissionMode: React.FC<MissionModeProps> = ({ muted, onExit }) => {
           <DebriefCard beat={beat} isLast={beatIdx + 1 >= activeBeats.length} onNext={nextBeat} />
         )}
 
+        {phase === 'breach' && (
+          <>
+            {beat && <BeatTracker beats={activeBeats} current={beatIdx} completed={completed} />}
+            <BreachedStage beat={beat} />
+          </>
+        )}
+
+        {phase === 'recovered' && <AikidoRecovery onFinish={onExit} onReview={() => setPhase('recap')} />}
+
         {phase === 'recap' && <KillChainRecap beats={activeBeats} heat={heat} onExit={onExit} />}
       </div>
+      <BreachAlarmOverlay active={phase === 'breach'} />
     </div>
   );
 };
+
+/** What sits under the red alarm: the vault network going down. */
+const BreachedStage: React.FC<{ beat?: MissionBeat }> = ({ beat }) => (
+  <div className="comic-card grid min-h-[360px] place-items-center rounded-2xl bg-[#161D31] p-6 text-center">
+    <div>
+      <ShieldAlert className="mx-auto h-14 w-14 text-rose-400" />
+      <p className="mt-3 font-display text-2xl font-extrabold text-white">{beat?.grants ?? 'The vault network is flooded.'}</p>
+      <p className="mt-1 font-mono-tabular text-xs text-rose-300">vault-net-01 · 48.2 Gbps inbound · failsafe F-S-7 OFFLINE</p>
+    </div>
+  </div>
+);
 
 // ---------------------------------------------------------------------------
 

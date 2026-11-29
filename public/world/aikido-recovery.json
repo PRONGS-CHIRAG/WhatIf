@@ -1,0 +1,70 @@
+{
+  "prompt": "A crisp, realistic 16:9 desktop screenshot of the Aikido Security web app showing an anomalous inbound traffic spike that was automatically blocked, rate limiting applied, incident resolved, and services recovered. The UI fills the frame edge-to-edge on a light grey canvas (#F5F6F8) with a dark navy left sidebar (#13112B). At the sidebar top-left sits ONLY the standalone violet Aikido logo mark (#6551F3), a flat horizontal bar above an inverted chevron, with completely empty dark navy space beside it and strictly no wordmark text or plan badge. Directly below is a thin-bordered org switcher reading \"Meridian Trust\" with a small chevron, followed by nav groups with uniform light-grey line icons and count pills: \"Dashboard\", \"Feed\", \"Fix\"; \"Assets\" (\"Repositories\", \"Containers\", \"Clouds\", \"Virtual Machines\", \"Domains\"); \"Attack\" (\"Pentests\", \"AI Scans\"); \"Protect\" (\"Devices\", and \"Firewall\" active inside a translucent rounded pill with a crisp light-grey firewall line icon directly to the left of the label); \"More\" (\"Integrations\", \"Code Quality\", \"Reports\"). The white top bar displays breadcrumb \"Firewall / vault-gateway\" left, and search icon, \"Docs\", red alert-triangle icon with badge, mail icon, gear icon, and plain grey circular \"MT\" avatar right. Below bold dark title \"Incident Summary\", a full-width white card (1px #E5E7EB border, 12px radius) features a thin top green progress bar (#22C55E), a large \"1\" beside \"Traffic flood blocked\" and green \"Mitigated\" pill, plus four stat columns: \"Requests blocked\" \"1.2M\", \"Malicious IPs blocked\" \"4,812\", blue-shield \"AutoFixed\" chip with \"Rate limiting applied\", and \"Uptime\" \"100%\". Beneath, a two-thirds white \"Requests per minute\" card plots \"14:00\", \"14:15\", \"14:30\", \"14:45\", \"15:00\" with a slightly jittery flat baseline, one sharp coral-orange shaded spike, a vertical dashed peak line labelled \"Rate limiting applied\", and an immediate return to the same calm baseline. Beside it, a compact, tightly laid out one-third white \"Response\" card pairs a subtle divider, green check icon, \"Services recovered\", \"All services healthy\", and \"Incident resolved\" with balanced vertical padding and no awkward empty void. Pixel-sharp UI, perfectly spelled text, no browser clutter beyond a thin window bar, no people, no watermark.",
+  "scores": {
+    "realism": 6,
+    "textQuality": 7,
+    "brandFaithfulness": 7,
+    "matchesReference": 7,
+    "privacy": 7,
+    "readsAtAGlance": 7,
+    "overall": 6,
+    "textErrors": [],
+    "fixNotes": "- Place the dashed vertical line directly at the spike peak and add subtle y-axis gridlines to the chart. - Remove the dangling connector line or add an icon next to 'Incident resolved' in the Response card. - Sharpen minor sidebar icons and count pills for crisper UI rendering."
+  },
+  "allScores": [
+    {
+      "file": "render-1795920369348-1.jpg",
+      "model": "gemini-3-pro-image",
+      "realism": 6,
+      "textQuality": 7,
+      "brandFaithfulness": 6,
+      "matchesReference": 6,
+      "privacy": 7,
+      "readsAtAGlance": 7,
+      "overall": 6,
+      "textErrors": [],
+      "fixNotes": "- Remove the extra far-left icon rail so the logo sits above the org switcher in a single sidebar column. - Use a subtle translucent active pill for Firewall and match the real Aikido logo mark. - Change the Incident Summary card outline to a light grey border with a thin top green bar. - Render edge-to-edge without outer white margins or shadows."
+    },
+    {
+      "file": "render-1795920369348-2.jpg",
+      "model": "gemini-3-pro-image",
+      "realism": 6,
+      "textQuality": 7,
+      "brandFaithfulness": 6,
+      "matchesReference": 6,
+      "privacy": 7,
+      "readsAtAGlance": 7,
+      "overall": 6,
+      "textErrors": [],
+      "fixNotes": "Remove the Aikido wordmark beside the sidebar logo mark, add the missing icon next to the active Firewall item, and tighten the sparse Response card layout."
+    },
+    {
+      "file": "render-1795920369348-3.jpg",
+      "model": "gemini-3-pro-image",
+      "realism": 6,
+      "textQuality": 7,
+      "brandFaithfulness": 7,
+      "matchesReference": 7,
+      "privacy": 7,
+      "readsAtAGlance": 7,
+      "overall": 6,
+      "textErrors": [],
+      "fixNotes": "- Place the dashed vertical line directly at the spike peak and add subtle y-axis gridlines to the chart. - Remove the dangling connector line or add an icon next to 'Incident resolved' in the Response card. - Sharpen minor sidebar icons and count pills for crisper UI rendering."
+    }
+  ],
+  "reviewNotes": [
+    "review 1: approve 10 — ",
+    "critic 1: 6 — - Remove the extra far-left icon rail so the logo sits above the org switcher in a single sidebar column. - Use a subtle translucent active pill for Firewall and match the real Aikido logo mark. - Change the Incident Summary card outline to a light grey border with a thin top green bar. - Render edge-to-edge without outer white margins or shadows.",
+    "review 1: approve 10 — ",
+    "critic 2: 6 — Remove the Aikido wordmark beside the sidebar logo mark, add the missing icon next to the active Firewall item, and tighten the sparse Response card layout.",
+    "review 1: approve 9.5 — ",
+    "critic 3: 6 — - Place the dashed vertical line directly at the spike peak and add subtle y-axis gridlines to the chart. - Remove the dangling connector line or add an icon next to 'Incident resolved' in the Response card. - Sharpen minor sidebar icons and count pills for crisper UI rendering."
+  ],
+  "references": [
+    "https://cdn.prod.website-files.com/642adcaf364024654c71df23/68b6f0ae11d14b6ab6cb3900_4617f969.png",
+    "https://icwt.cloud/aikido/screen-protect.jpg"
+  ],
+  "styleReference": null,
+  "model": "gemini-3-pro-image",
+  "createdAt": "2026-11-29T02:50:15.062Z"
+}
