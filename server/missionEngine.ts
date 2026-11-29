@@ -1,21 +1,12 @@
 import { ThinkingLevel, Type } from '@google/genai';
 import { CHARACTER_PROFILES, isNpcId } from '../src/data/characters.js';
-import { MISSION_BEATS, MissionBeat, VectorId } from '../src/data/mission.js';
+import { MISSION_BEATS, MissionBeat, MissionTurnResult, VectorId } from '../src/data/mission.js';
 import { ART_DIRECTOR_MODEL, CHARACTER_MODEL, getGeminiClient } from './models.js';
 
 /** Second tier tried when the primary returns an empty (OTHER-blocked) turn. */
 const MISSION_FALLBACK_MODEL = process.env.MISSION_FALLBACK_MODEL || ART_DIRECTOR_MODEL;
 
-export interface MissionTurnResult {
-  reply: string;
-  objectiveMet: boolean;
-  /** 0..100, how alarmed the target now is (drives the Elena "heat" bar) */
-  suspicionDelta: number;
-  /** one short, observable sentence of why they reacted that way */
-  rationale: string;
-  /** deepfake beat: the target physically leaves */
-  leftBuilding: boolean;
-}
+export type { MissionTurnResult };
 
 const BEAT_BY_ID = new Map<VectorId, MissionBeat>(MISSION_BEATS.map((b) => [b.id, b]));
 

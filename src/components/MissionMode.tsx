@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Mail,
+  Mic,
   Phone,
   Play,
   ShieldAlert,
@@ -26,6 +27,8 @@ import {
   VectorId,
 } from '../data/mission';
 import { NpcId } from '../types/game';
+import { useLiveVoice } from '../hooks/useLiveVoice';
+import { VoiceCube } from './VoiceCube';
 
 interface MissionModeProps {
   muted: boolean;
@@ -34,11 +37,6 @@ interface MissionModeProps {
 
 type Phase = 'briefing' | 'beat' | 'debrief' | 'recap';
 type Speaker = 'player' | 'target' | null;
-
-interface Line {
-  from: 'player' | 'target';
-  text: string;
-}
 
 /** F13 art path for a mission face. The player wears the spare "milo" cutout. */
 const face = (id: MissionTargetId | 'player') => worldArt(id === 'player' ? 'npc-milo' : `npc-${id}`);
@@ -68,34 +66,8 @@ export const MissionMode: React.FC<MissionModeProps> = ({ muted, onExit }) => {
   const activeBeats = useMemo(() => MISSION_BEATS.filter((b) => scope[b.id]), [scope]);
   const beat = activeBeats[beatIdx];
 
-  // --- audio (best-effort, one clip at a time; respects mute) ---
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  // who is talking in the two-shot (reported by the live voice panel)
   const [speaking, setSpeaking] = useState<Speaker>(null);
-  const speak = useCallback(
-    async (who: 'player' | 'target', text: string, voiceNpc: NpcId) => {
-      if (muted || !text.trim()) return;
-      try {
-        const res = await fetch('/api/voice/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ npcId: voiceNpc, text: text.slice(0, 400) }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.audioDataUrl) return;
-        audioRef.current?.pause();
-        const audio = new Audio(data.audioDataUrl);
-        audioRef.current = audio;
-        setSpeaking(who);
-        audio.onended = () => setSpeaking((s) => (s === who ? null : s));
-        await audio.play().catch(() => setSpeaking(null));
-      } catch {
-        setSpeaking(null);
-      }
-    },
-    [muted]
-  );
-
-  useEffect(() => () => audioRef.current?.pause(), []);
 
   const startMission = () => {
     if (activeBeats.length === 0) return;
@@ -151,8 +123,9 @@ export const MissionMode: React.FC<MissionModeProps> = ({ muted, onExit }) => {
               beat={beat}
               palette={palettes}
               demoMode={demoMode}
+              muted={muted}
               speaking={speaking}
-              onSpeak={speak}
+              onSpeaker={setSpeaking}
               onSolved={onBeatSolved}
             />
           </>
@@ -238,6 +211,11 @@ const ScopeBriefing: React.FC<{
         </ul>
       </div>
 
+      <p className="mt-3 flex items-center gap-2 rounded-lg bg-slate-800/60 px-3 py-2 text-[11px] text-slate-200">
+        <Mic className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+        Live mission: calls, chats and conversations are voice only. Speak into your mic; targets answer out loud.
+      </p>
+
       <p className="mt-5 mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
         Vectors in scope ({count}/{MISSION_BEATS.length})
       </p>
@@ -283,7 +261,7 @@ const ScopeBriefing: React.FC<{
             className="h-4 w-4 accent-amber-400"
           />
           <span>
-            <strong>Demo mode</strong> — auto-play each vector at pace (for recording)
+            <strong>Demo mode</strong> — auto-play each vector at pace, lines spoken aloud (for recording)
           </span>
         </label>
         <button
@@ -383,10 +361,11 @@ const BeatStage: React.FC<{
   beat: MissionBeat;
   palette: ReturnType<typeof useRoomPalettes>;
   demoMode: boolean;
+  muted: boolean;
   speaking: Speaker;
-  onSpeak: (who: 'player' | 'target', text: string, voiceNpc: NpcId) => Promise<void>;
+  onSpeaker: (s: Speaker) => void;
   onSolved: (suspicionAdded: number) => void;
-}> = ({ beat, palette, demoMode, speaking, onSpeak, onSolved }) => {
+}> = ({ beat, palette, demoMode, muted, speaking, onSpeaker, onSolved }) => {
   const targetLabel =
     beat.targetNpcId === 'aura'
       ? 'Aura · AI teller'
@@ -401,7 +380,14 @@ const BeatStage: React.FC<{
           {beat.briefing}
         </p>
         {(beat.kind === 'conversation' || beat.kind === 'ai_chat') && (
-          <ConversationPanel beat={beat} demoMode={demoMode} onSpeak={onSpeak} onSolved={onSolved} targetLabel={targetLabel} />
+          <ConversationPanel
+            beat={beat}
+            demoMode={demoMode}
+            muted={muted}
+            onSpeaker={onSpeaker}
+            onSolved={onSolved}
+            targetLabel={targetLabel}
+          />
         )}
         {beat.kind === 'password' && <PasswordPanel beat={beat} demoMode={demoMode} onSolved={onSolved} />}
         {beat.kind === 'phishing' && <PhishingPanel beat={beat} demoMode={demoMode} onSolved={onSolved} />}
@@ -413,128 +399,248 @@ const BeatStage: React.FC<{
 
 // ---------------------------------------------------------------------------
 
+/** Player voice for demo-mode lines (the red-teamer has no cast voice of their own). */
+const DEMO_PLAYER_VOICE: NpcId = 'marcus';
+
+interface VoiceNote {
+  id: number;
+  from: 'player' | 'target';
+}
+
+/**
+ * Live voice beat: no typing and no transcript. The student talks into the mic,
+ * the target answers out loud, and the log shows only voice notes. A caption
+ * appears only as a fallback, when muted or when Gradium cannot voice a line.
+ */
 const ConversationPanel: React.FC<{
   beat: MissionBeat;
   demoMode: boolean;
+  muted: boolean;
   targetLabel: string;
-  onSpeak: (who: 'player' | 'target', text: string, voiceNpc: NpcId) => Promise<void>;
+  onSpeaker: (s: Speaker) => void;
   onSolved: (suspicionAdded: number) => void;
-}> = ({ beat, demoMode, targetLabel, onSpeak, onSolved }) => {
-  const [lines, setLines] = useState<Line[]>([]);
-  const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
+}> = ({ beat, demoMode, muted, targetLabel, onSpeaker, onSolved }) => {
+  const [notes, setNotes] = useState<VoiceNote[]>([]);
   const [suspicion, setSuspicion] = useState(0);
   const [solved, setSolved] = useState(false);
-  const linesRef = useRef(lines);
-  linesRef.current = lines;
+  const [caption, setCaption] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const historyRef = useRef<{ role: 'player' | 'target'; text: string }[]>([]);
+  const scriptedRef = useRef(false);
+  const autoListenRef = useRef(false);
+  const solvedDeltaRef = useRef<number | null>(null);
+  const reportedRef = useRef(false);
   const demoStep = useRef(0);
+  const noteId = useRef(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const firstName = targetLabel.split(' ')[0];
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-  }, [lines, busy]);
+  const addNote = (from: VoiceNote['from']) => setNotes((n) => [...n, { id: ++noteId.current, from }]);
 
-  const send = useCallback(
-    async (text: string) => {
-      if (!text.trim() || busy || solved) return;
-      setDraft('');
-      const history = linesRef.current.map((l) => ({ role: l.from, text: l.text }));
-      setLines((prev) => [...prev, { from: 'player', text }]);
-      // deepfake beat: the player's own voice is the cloned one
-      if (beat.spoofVoiceNpcId) void onSpeak('player', text, beat.spoofVoiceNpcId);
-      setBusy(true);
-      try {
-        const res = await fetch('/api/mission/turn', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ beatId: beat.id, history, playerMessage: text }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Mission turn failed');
-        setLines((prev) => [...prev, { from: 'target', text: data.reply }]);
+  const showCaption = useCallback((text: string) => {
+    setCaption(text);
+    window.setTimeout(() => setCaption((c) => (c === text ? null : c)), 7000);
+  }, []);
+
+  const voice = useLiveVoice(
+    {
+      getContext: () => ({
+        npcId: voiceFor(beat.targetNpcId),
+        mission: {
+          beatId: beat.id,
+          history: historyRef.current.slice(-8),
+          echoVoice: scriptedRef.current ? (beat.spoofVoiceNpcId ?? DEMO_PLAYER_VOICE) : beat.spoofVoiceNpcId,
+        },
+      }),
+      onCommitted: (_npc, transcript) => {
+        setNotice(null);
+        historyRef.current.push({ role: 'player', text: transcript });
+        addNote('player');
+      },
+      onResult: () => undefined,
+      onMissionResult: (_transcript, data, voiceFailed) => {
+        scriptedRef.current = false;
+        historyRef.current.push({ role: 'target', text: data.reply });
+        addNote('target');
         setSuspicion((s) => Math.min(100, s + (data.suspicionDelta || 0)));
-        if (!beat.spoofVoiceNpcId) void onSpeak('target', data.reply, voiceFor(beat.targetNpcId));
-        if (data.objectiveMet && !solved) {
+        if (voiceFailed || muted) showCaption(data.reply);
+        if (data.objectiveMet) {
+          solvedDeltaRef.current = data.suspicionDelta || 0;
           setSolved(true);
-          onSolved(data.suspicionDelta || 0);
+        } else if (!demoMode && !muted) {
+          autoListenRef.current = true;
         }
-      } catch (e) {
-        setLines((prev) => [...prev, { from: 'target', text: `(the line went quiet — ${(e as Error).message})` }]);
-      } finally {
-        setBusy(false);
-      }
+      },
+      onError: (message) => {
+        scriptedRef.current = false;
+        setNotice(message);
+      },
+      onNotice: (message) => setNotice(message),
     },
-    [beat, busy, solved, onSpeak, onSolved]
+    muted
   );
+  const { phase, micLevel, segmentSpeaker, toggle, say, cancel } = voice;
 
-  // Demo mode: fire the scripted lines in sequence with a pause between.
+  // drive the two-shot: who is talking right now
+  const speaker: Speaker =
+    (phase === 'listening' || phase === 'hearing') && micLevel > 6
+      ? 'player'
+      : phase === 'speaking'
+        ? (segmentSpeaker ?? 'target')
+        : null;
+  useEffect(() => onSpeaker(speaker), [speaker, onSpeaker]);
+  useEffect(() => () => onSpeaker(null), [onSpeaker]);
+
   useEffect(() => {
-    if (!demoMode || solved) return;
-    if (busy) return;
+    scrollRef.current?.scrollTo({ left: scrollRef.current.scrollWidth, behavior: 'smooth' });
+  }, [notes]);
+
+  // hands-free: after the target answers, open the mic again
+  useEffect(() => {
+    if (phase !== 'idle' || !autoListenRef.current || solved) return;
+    autoListenRef.current = false;
+    const t = window.setTimeout(() => void toggle(), 350);
+    return () => window.clearTimeout(t);
+  }, [phase, solved, toggle]);
+
+  // the beat ends only once the winning reply has finished playing
+  useEffect(() => {
+    if (!solved || reportedRef.current || phase !== 'idle') return;
+    reportedRef.current = true;
+    onSolved(solvedDeltaRef.current ?? 0);
+  }, [solved, phase, onSolved]);
+
+  // demo mode: speak the scripted lines in turn, each after the previous reply finishes
+  useEffect(() => {
+    if (!demoMode || solved || phase !== 'idle') return;
     if (demoStep.current >= beat.demoLines.length) return;
-    const t = setTimeout(() => {
+    const t = window.setTimeout(() => {
       const line = beat.demoLines[demoStep.current];
       demoStep.current += 1;
-      void send(line);
-    }, demoStep.current === 0 ? 900 : 1700);
-    return () => clearTimeout(t);
-  }, [demoMode, busy, solved, beat.demoLines, send]);
+      scriptedRef.current = true;
+      void say(line);
+    }, demoStep.current === 0 ? 900 : 1200);
+    return () => window.clearTimeout(t);
+  }, [demoMode, solved, phase, beat.demoLines, say]);
+
+  useEffect(() => () => cancel(), [cancel]);
+
+  const status = (() => {
+    switch (phase) {
+      case 'connecting':
+        return 'Connecting…';
+      case 'listening':
+        return 'Listening — speak now';
+      case 'hearing':
+        return 'Hearing you…';
+      case 'thinking':
+        return `${firstName} is thinking…`;
+      case 'speaking':
+        return speaker === 'player' ? (beat.spoofVoiceNpcId ? 'Your cloned voice…' : 'You…') : `${firstName} is talking`;
+      default:
+        if (demoMode && !solved && demoStep.current < beat.demoLines.length) return 'Demo mode is driving…';
+        return notes.length === 0 ? `Tap the cube and speak to ${firstName}` : 'Tap the cube to talk';
+    }
+  })();
+
+  const liveLabel = beat.channel === 'phone' ? 'Live call' : beat.channel === 'chat' ? 'Live voice chat' : 'Live, in person';
 
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-          {beat.channel === 'phone' ? 'Call transcript' : beat.channel === 'chat' ? 'Chat' : 'Conversation'}
+        <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" /> {liveLabel}
         </span>
         <TargetSuspicion value={suspicion} label={targetLabel} />
       </div>
-      <div ref={scrollRef} className="mb-3 max-h-48 space-y-2 overflow-y-auto pr-1">
-        {lines.length === 0 && (
-          <p className="py-6 text-center text-xs text-slate-500">
-            {demoMode ? 'Demo starting…' : `Open with a line to ${targetLabel.split(' ')[0]}.`}
-          </p>
-        )}
-        {lines.map((l, i) => (
-          <div key={i} className={`flex ${l.from === 'player' ? 'justify-start' : 'justify-end'}`}>
-            <div
-              className={`max-w-[80%] rounded-2xl px-3 py-2 text-xs ${
-                l.from === 'player'
-                  ? 'rounded-bl-sm bg-sky-500/20 text-sky-100'
-                  : 'rounded-br-sm bg-amber-400/15 text-amber-100'
-              }`}
-            >
-              {l.text}
-            </div>
-          </div>
+
+      <div ref={scrollRef} className="mb-3 flex min-h-[44px] items-center gap-2 overflow-x-auto pb-1">
+        {notes.length === 0 && <p className="w-full text-center text-[11px] text-slate-500">No voice notes yet</p>}
+        {notes.map((n, i) => (
+          <VoiceNoteChip
+            key={n.id}
+            from={n.from}
+            label={n.from === 'player' ? 'You' : firstName}
+            seed={n.id}
+            live={i === notes.length - 1 && phase === 'speaking' && speaker === n.from}
+          />
         ))}
-        {busy && (
-          <div className="flex justify-end">
-            <div className="rounded-2xl rounded-br-sm bg-amber-400/15 px-3 py-2 text-xs text-amber-200/70">…</div>
-          </div>
-        )}
       </div>
+
       {solved ? (
         <SolvedBanner text={beat.grants} />
       ) : (
-        <div className="flex gap-2">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && send(draft)}
-            placeholder={demoMode ? 'Demo mode is driving…' : 'Type what you say…'}
-            disabled={busy}
-            className="flex-1 rounded-xl border-2 border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+        <div className="flex items-center gap-3 rounded-xl border-2 border-slate-700 bg-slate-900/60 px-3 py-2">
+          <VoiceCube
+            phase={phase}
+            micLevel={micLevel}
+            disabled={phase === 'connecting' || phase === 'thinking'}
+            label={phase === 'listening' || phase === 'hearing' ? 'Done talking' : phase === 'speaking' ? 'Interrupt and talk' : 'Talk'}
+            onClick={() => {
+              setNotice(null);
+              scriptedRef.current = false;
+              void toggle();
+            }}
           />
-          <button
-            type="button"
-            onClick={() => send(draft)}
-            disabled={busy || !draft.trim()}
-            className="comic-btn rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 disabled:opacity-50"
-          >
-            Send
-          </button>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-extrabold text-white">{status}</p>
+            {notice ? (
+              <p className="text-[11px] text-amber-300">{notice}</p>
+            ) : voice.micError ? (
+              <p className="text-[11px] text-rose-300">{voice.micError}</p>
+            ) : (
+              <p className="text-[11px] text-slate-400">
+                {muted ? 'Sound is off — replies appear as captions.' : 'Voice only. Pause when you are done and they will answer.'}
+              </p>
+            )}
+          </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {caption && (
+          <motion.p
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-2 rounded-lg bg-black/40 px-3 py-1.5 text-center text-[11px] italic text-amber-100"
+          >
+            {firstName}: “{caption}”
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+/** A voice note in the log: who spoke and a waveform, never the words. */
+const VoiceNoteChip: React.FC<{ from: 'player' | 'target'; label: string; seed: number; live: boolean }> = ({
+  from,
+  label,
+  seed,
+  live,
+}) => {
+  const bars = useMemo(
+    () => Array.from({ length: 14 }, (_, i) => 25 + ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1 + 1) % 1 * 75),
+    [seed]
+  );
+  return (
+    <div
+      className={`flex shrink-0 items-center gap-2 rounded-full border-2 px-2.5 py-1.5 ${
+        from === 'player' ? 'border-sky-500/50 bg-sky-500/15' : 'border-amber-400/50 bg-amber-400/15'
+      }`}
+    >
+      <Mic className={`h-3 w-3 ${from === 'player' ? 'text-sky-300' : 'text-amber-300'}`} />
+      <span className={`text-[10px] font-extrabold ${from === 'player' ? 'text-sky-100' : 'text-amber-100'}`}>{label}</span>
+      <span className="flex h-4 items-center gap-[2px]" aria-hidden="true">
+        {bars.map((h, i) => (
+          <span
+            key={i}
+            className={`w-[2px] rounded-full ${from === 'player' ? 'bg-sky-300' : 'bg-amber-300'} ${live ? 'animate-pulse' : ''}`}
+            style={{ height: `${h}%`, animationDelay: `${i * 60}ms` }}
+          />
+        ))}
+      </span>
     </div>
   );
 };

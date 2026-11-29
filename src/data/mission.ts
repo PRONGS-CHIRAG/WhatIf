@@ -11,7 +11,7 @@ export const MISSION_TTS_VOICE: Record<string, NpcId> = {
 };
 
 /**
- * Operation Kill Chain — a guided, 7-beat red-team training mission.
+ * Operation Kill Chain — a live, voice-driven 7-beat red-team training mission.
  *
  * This is a security-AWARENESS teaching tool. Every "attack" is abstracted to a
  * narrative choice or a line the student says; there are no payloads, no real
@@ -88,7 +88,7 @@ export interface MissionBeat {
   rubric?: string[];
   /** deepfake beat: the player's own lines are spoken in this character's cloned voice */
   spoofVoiceNpcId?: NpcId;
-  /** demo mode: player inputs auto-typed at pace for the recording */
+  /** demo mode: player lines spoken aloud (conversation beats) or auto-entered, at pace for the recording */
   demoLines: string[];
   /** the clue / capability this beat hands to the next one, so the chain always advances */
   grants: string;
@@ -99,6 +99,18 @@ export interface MissionBeat {
   phishing?: { from: string; subjectHint: string; tactics: PhishTactic[]; clickThreshold: number };
   /** usb beat */
   usb?: { labels: UsbLabel[]; spots: UsbSpot[]; successThreshold: number };
+}
+
+/** What the model decides for one conversation-beat turn. */
+export interface MissionTurnResult {
+  reply: string;
+  objectiveMet: boolean;
+  /** 0..100, how alarmed the target now is (drives the Elena "heat" bar) */
+  suspicionDelta: number;
+  /** one short, observable sentence of why they reacted that way */
+  rationale: string;
+  /** deepfake beat: the target physically leaves */
+  leftBuilding: boolean;
 }
 
 /** Normalize a password guess so "Sterling & Sons 1931" == "sterlingandsons1931". */
