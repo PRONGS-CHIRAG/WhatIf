@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { evaluateNpcInteraction } from './server/aiEngine.js';
+import { runMissionTurn } from './server/missionEngine.js';
 import { synthesizeNpcVoice, transcribePlayerVoice } from './server/gradium.js';
 import { generateHeistVisual } from './server/visuals.js';
 import { ensureWorld, WORLD_DIR } from './server/art/worldBuilder.js';
@@ -127,6 +128,31 @@ async function startServer() {
       res.json(result);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to evaluate NPC response.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/mission/turn', async (req, res) => {
+    try {
+      const { beatId, history, playerMessage } = req.body ?? {};
+      if (typeof beatId !== 'string' || typeof playerMessage !== 'string' || !playerMessage.trim()) {
+        res.status(400).json({ error: 'beatId and playerMessage are required.' });
+        return;
+      }
+      const safeHistory = Array.isArray(history)
+        ? history
+            .filter((m) => m && (m.role === 'player' || m.role === 'target') && typeof m.text === 'string')
+            .slice(-8)
+            .map((m) => ({ role: m.role as 'player' | 'target', text: String(m.text).slice(0, 600) }))
+        : [];
+      const result = await runMissionTurn({
+        beatId: beatId as never,
+        history: safeHistory,
+        playerMessage: playerMessage.trim().slice(0, 600),
+      });
+      res.json(result);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Mission turn failed.';
       res.status(500).json({ error: message });
     }
   });
