@@ -14,6 +14,8 @@
     "voice:check": "tsx scripts/voiceLoopCheck.ts",
     "mission:voice-check": "tsx scripts/missionVoiceCheck.ts",
     "world:build": "tsx scripts/buildWorld.ts",
+    "world:scenes": "tsx scripts/buildScenes.ts",
+    "world:faces": "tsx scripts/addFaces.ts",
     "art:aikido": "tsx scripts/buildAikidoShot.ts",
     "events:schema": "tsx scripts/eventStore.ts schema",
     "events:check": "tsx scripts/eventStore.ts check"

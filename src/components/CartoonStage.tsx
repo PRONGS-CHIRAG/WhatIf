@@ -25,7 +25,7 @@ import {
   StoryboardFrame,
 } from '../types/game';
 import { propArt } from '../data/bankScenario';
-import { stageBackground, useRoomPalettes } from '../hooks/useWorldArt';
+import { stageBackground, useRoomPalettes, useRoomScenes } from '../hooks/useWorldArt';
 import { ScenePanel } from './ScenePanel';
 
 interface CartoonStageProps {
@@ -73,7 +73,11 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
   const [artFailed, setArtFailed] = useState<Record<string, boolean>>({});
   /** lines the player asked to read even though they were spoken */
   const [revealedLines, setRevealedLines] = useState<Record<string, boolean>>({});
-  const palettes = useRoomPalettes();
+  const basePalettes = useRoomPalettes();
+  const scenes = useRoomScenes();
+  const roomScene = scenes[playerRoomId];
+  // a drawn full scene brings its own palette, chosen with its furniture
+  const palettes = roomScene ? { ...basePalettes, [playerRoomId]: roomScene.palette } : basePalettes;
   const currentRoom = rooms[playerRoomId];
   const allRooms = Object.values(rooms);
   const allNpcs = Object.values(npcs);
@@ -137,7 +141,30 @@ export const CartoonStage: React.FC<CartoonStageProps> = ({
               style={{ background: palettes[currentRoom.id].accent }}
               aria-hidden="true"
             />
-            {!backdropFailed[currentRoom.id] && (
+            {roomScene ? (
+              /* Full room scene: every piece drawn separately by F13 and placed by the scene director */
+              roomScene.pieces.map((piece) =>
+                artFailed[`scene:${currentRoom.id}/${piece.id}`] ? null : (
+                  <img
+                    key={piece.id}
+                    src={piece.url}
+                    alt=""
+                    aria-hidden="true"
+                    title={piece.label}
+                    onError={() =>
+                      setArtFailed((prev) => ({ ...prev, [`scene:${currentRoom.id}/${piece.id}`]: true }))
+                    }
+                    style={{
+                      left: `${piece.x}%`,
+                      bottom: `${100 - piece.baseY}%`,
+                      height: `${piece.height}%`,
+                      zIndex: piece.layer === 'back' ? 1 : piece.layer === 'mid' ? 2 : 3,
+                    }}
+                    className="f13-ink-sm pointer-events-none absolute w-auto max-w-[48%] -translate-x-1/2 object-contain object-bottom"
+                  />
+                )
+              )
+            ) : !backdropFailed[currentRoom.id] && (
               <img
                 src={currentRoom.backdropUrl}
                 alt={currentRoom.name}
