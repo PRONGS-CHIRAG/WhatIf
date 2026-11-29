@@ -2,7 +2,7 @@
 
 <img width="1397" height="761" alt="VaultBreach: voice-first cartoon bank heist" src="https://github.com/user-attachments/assets/f97972ff-248e-447a-9fe2-8a9fd4058d86" />
 
-**▶ Live app: [whatif-mawi.onrender.com](https://whatif-mawi.onrender.com/)** · **🎬 Demo video: [`motion/kill-chain-demo/out/kill-chain-demo.mp4`](motion/kill-chain-demo/out/kill-chain-demo.mp4)**
+**▶ Live app: [whatif-mawi.onrender.com](https://whatif-mawi.onrender.com/)** · **🎬 Demo video: [`https://drive.google.com/file/d/1XmU7IJmmZl2hlO8VPSUdaC6nvyMAzQj2/view`](https://drive.google.com/file/d/1XmU7IJmmZl2hlO8VPSUdaC6nvyMAzQj2/view)**
 
 
 
