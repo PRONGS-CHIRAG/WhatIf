@@ -82,7 +82,7 @@ export const BriefingModal: React.FC<BriefingModalProps> = ({
               <ShieldAlert className="h-6 w-6" />
             </span>
             <div className="flex-1">
-              <p className="text-xs font-extrabold text-rose-300">Guided Training Mission · NEW</p>
+              <p className="text-xs font-extrabold text-rose-300">Live Voice Mission · NEW</p>
               <h3 className="font-display text-lg font-extrabold text-white">
                 Operation Kill Chain — learn 7 attack vectors
               </h3>

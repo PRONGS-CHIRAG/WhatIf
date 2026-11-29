@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test server/voice/*.test.ts",
     "voice:check": "tsx scripts/voiceLoopCheck.ts",
+    "mission:voice-check": "tsx scripts/missionVoiceCheck.ts",
     "world:build": "tsx scripts/buildWorld.ts",
     "events:schema": "tsx scripts/eventStore.ts schema",
     "events:check": "tsx scripts/eventStore.ts check"

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InteractApiResponse, NpcId, NpcState, WorldState } from '../types/game';
+import type { MissionTurnResult } from '../data/mission';
 
 /**
  * Live voice loop (browser side).
@@ -15,11 +16,23 @@ import { InteractApiResponse, NpcId, NpcState, WorldState } from '../types/game'
 
 export type VoicePhase = 'idle' | 'connecting' | 'listening' | 'hearing' | 'thinking' | 'speaking';
 
+export interface MissionVoiceContext {
+  beatId: string;
+  history: { role: 'player' | 'target'; text: string }[];
+  /** re-voice the player's words in this voice before the reply (deepfake, demo) */
+  echoVoice?: NpcId;
+}
+
 export interface LiveVoiceContext {
   npcId: NpcId;
-  worldState: WorldState;
-  npcs: Record<NpcId, NpcState>;
+  worldState?: WorldState;
+  npcs?: Record<NpcId, NpcState>;
+  /** Operation Kill Chain: the target answers through the mission engine */
+  mission?: MissionVoiceContext;
 }
+
+/** Whose voice is playing in a mission turn (player echo vs. target reply). */
+export type VoiceSpeaker = 'player' | 'target' | null;
 
 export interface LiveVoiceCallbacks {
   getContext: () => LiveVoiceContext;
@@ -27,6 +40,8 @@ export interface LiveVoiceCallbacks {
   onReplyText?: (npcId: NpcId, text: string) => void;
   /** voiceFailed: Gradium could not voice this reply, so it must be shown as text */
   onResult: (npcId: NpcId, transcript: string, data: InteractApiResponse, voiceFailed: boolean) => void;
+  /** mission turns deliver their verdict here instead of onResult */
+  onMissionResult?: (transcript: string, data: MissionTurnResult, voiceFailed: boolean) => void;
   /**
    * Gradium could not voice a line. `beforeResult` is true for a live turn whose
    * reply has not been applied yet (the flag then also arrives with onResult).
@@ -91,6 +106,8 @@ class PcmPlayer {
   private sources = new Set<AudioBufferSourceNode>();
   private streamEnded = false;
   onDrained: (() => void) | null = null;
+  /** the queue ran dry mid-stream (more audio for this turn is still coming) */
+  onGap: (() => void) | null = null;
 
   constructor(private readonly ctx: AudioContext) {}
 
@@ -128,10 +145,17 @@ class PcmPlayer {
     return this.sources.size > 0;
   }
 
+  /** Seconds of already-queued audio still to play. */
+  get queuedSeconds(): number {
+    return Math.max(0, this.nextTime - this.ctx.currentTime);
+  }
+
   private checkDrained() {
     if (this.streamEnded && !this.busy) {
       this.streamEnded = false;
       this.onDrained?.();
+    } else if (!this.busy) {
+      this.onGap?.();
     }
   }
 
@@ -157,6 +181,7 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
   const [speakingNpcId, setSpeakingNpcId] = useState<NpcId | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
   const [latency, setLatency] = useState<TurnLatency | null>(null);
+  const [segmentSpeaker, setSegmentSpeaker] = useState<VoiceSpeaker>(null);
 
   const cbRef = useRef(callbacks);
   cbRef.current = callbacks;
@@ -191,8 +216,15 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
   /** live turn whose result has been applied */
   const resultTurnRef = useRef(0);
 
+  const segmentTimerRef = useRef<number | null>(null);
+  /** playback id of a mission turn (it has segments, so silent gaps mean "thinking") */
+  const missionPlaybackRef = useRef(0);
+  const gapTimerRef = useRef<number | null>(null);
+
   const finishSpeaking = useCallback(() => {
     setSpeakingNpcId(null);
+    if (segmentTimerRef.current) window.clearTimeout(segmentTimerRef.current);
+    setSegmentSpeaker(null);
     if (phaseRef.current === 'speaking' || phaseRef.current === 'thinking') setPhase('idle');
   }, [setPhase]);
 
@@ -202,12 +234,25 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctxRef.current = new Ctx({ latencyHint: 'interactive' });
-      playerRef.current = new PcmPlayer(ctxRef.current);
-      playerRef.current.onDrained = finishSpeaking;
+      const player = new PcmPlayer(ctxRef.current);
+      playerRef.current = player;
+      player.onDrained = finishSpeaking;
+      // Mission turns: the echo finished but the reply is not here yet — show
+      // "thinking" instead of a talking avatar over silence (debounced for jitter).
+      player.onGap = () => {
+        if (missionPlaybackRef.current !== playbackIdRef.current || !playbackIdRef.current) return;
+        if (gapTimerRef.current) window.clearTimeout(gapTimerRef.current);
+        gapTimerRef.current = window.setTimeout(() => {
+          if (player.busy || missionPlaybackRef.current !== playbackIdRef.current) return;
+          if (segmentTimerRef.current) window.clearTimeout(segmentTimerRef.current);
+          setSegmentSpeaker(null);
+          if (phaseRef.current === 'speaking') setPhase('thinking');
+        }, 250);
+      };
     }
     if (ctxRef.current.state === 'suspended') await ctxRef.current.resume().catch(() => {});
     return ctxRef.current;
-  }, [finishSpeaking]);
+  }, [finishSpeaking, setPhase]);
 
   const releaseMic = useCallback(() => {
     nodeRef.current?.port.close();
@@ -294,6 +339,17 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
             playerRef.current?.begin();
           }
           break;
+        case 'segment': {
+          if (turnId !== playbackIdRef.current) break;
+          missionPlaybackRef.current = turnId;
+          // flip the speaker when the audio queued before this marker has played out
+          const speaker = msg.speaker === 'player' ? 'player' : 'target';
+          const delayMs = Math.round((playerRef.current?.queuedSeconds ?? 0) * 1000);
+          if (segmentTimerRef.current) window.clearTimeout(segmentTimerRef.current);
+          if (delayMs <= 0) setSegmentSpeaker(speaker);
+          else segmentTimerRef.current = window.setTimeout(() => setSegmentSpeaker(speaker), delayMs);
+          break;
+        }
         case 'reply_text':
           if (turnId === activeTurnRef.current) {
             cbRef.current.onReplyText?.(msg.npcId as NpcId, String(msg.text || ''));
@@ -327,6 +383,15 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
         case 'result':
           if (turnId !== activeTurnRef.current) break;
           resultTurnRef.current = turnId;
+          if (msg.mission) {
+            cbRef.current.onMissionResult?.(
+              String(msg.transcript || ''),
+              msg.data as MissionTurnResult,
+              Boolean(msg.voiceFailed) || voiceFailedTurnRef.current === turnId
+            );
+            if (mutedRef.current && phaseRef.current === 'thinking') setPhase('idle');
+            break;
+          }
           cbRef.current.onResult(
             msg.npcId as NpcId,
             String(msg.transcript || ''),
@@ -416,6 +481,8 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
     playerRef.current?.stop();
     playbackIdRef.current = 0;
     setSpeakingNpcId(null);
+    if (segmentTimerRef.current) window.clearTimeout(segmentTimerRef.current);
+    setSegmentSpeaker(null);
   }, []);
 
   const startListening = useCallback(async () => {
@@ -437,6 +504,7 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
           npcId: ctx.npcId,
           worldState: ctx.worldState,
           npcs: ctx.npcs,
+          mission: ctx.mission,
           muted: mutedRef.current,
         })
       );
@@ -471,6 +539,45 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
     }
     await startListening();
   }, [startListening, stopPlayback]);
+
+  /**
+   * Scripted turn (mission demo mode): send a line as if it had been spoken.
+   * No mic; the server voices it (echoVoice) and then the target's reply.
+   */
+  const say = useCallback(
+    async (text: string): Promise<boolean> => {
+      const p = phaseRef.current;
+      if (!text.trim() || p !== 'idle') return false;
+      setPartial('');
+      setPhase('connecting');
+      try {
+        await ensureAudio();
+        const ws = await ensureSocket();
+        const ctx = cbRef.current.getContext();
+        if (!ctx.mission) throw new Error('Scripted turns are mission-only.');
+        stopPlayback();
+        const turnId = ++turnIdRef.current;
+        activeTurnRef.current = turnId;
+        turnNpcRef.current = ctx.npcId;
+        ws.send(
+          JSON.stringify({
+            type: 'start',
+            turnId,
+            npcId: ctx.npcId,
+            mission: { ...ctx.mission, text },
+            muted: mutedRef.current,
+          })
+        );
+        setPhase('thinking');
+        return true;
+      } catch (err) {
+        setPhase('idle');
+        cbRef.current.onError(err instanceof Error ? err.message : 'Could not reach the voice server.');
+        return false;
+      }
+    },
+    [ensureAudio, ensureSocket, setPhase, stopPlayback]
+  );
 
   const cancel = useCallback(() => {
     sendingRef.current = false;
@@ -543,6 +650,8 @@ export function useLiveVoice(callbacks: LiveVoiceCallbacks, muted: boolean) {
     clearMicError: () => setMicError(null),
     toggle,
     cancel,
+    say,
+    segmentSpeaker,
     speak,
     setTarget,
   };

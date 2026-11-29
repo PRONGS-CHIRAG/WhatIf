@@ -13,6 +13,8 @@ import { recordEvent, recordVoiceTurn } from '../events/eventStore.js';
 import { GradiumAsrStream, GradiumTtsStream, NPC_VOICES, TTS_SAMPLE_RATE } from './gradiumStreams.js';
 import { judgeTurnCompletion, OVERSEER_MIN_CONFIDENCE } from './overseer.js';
 import { classifyTranscript, CommitReason, pcm16Rms, TurnDetector, TurnEvent } from './turnDetector.js';
+import { runMissionTurn } from '../missionEngine.js';
+import { MISSION_BEATS, MISSION_TTS_VOICE, MissionTargetId, VectorId } from '../../src/data/mission.js';
 
 /**
  * Live voice loop over one browser WebSocket.
@@ -23,11 +25,16 @@ import { classifyTranscript, CommitReason, pcm16Rms, TurnDetector, TurnEvent } f
  *   {type:'commit'} | {type:'cancel'}                        cube clicked / abort
  *   {type:'target', npcId} | {type:'mute', muted}
  *   {type:'speak', turnId, npcId, text}                      speak a line (replay, intro)
+ *   {type:'start', turnId, mission:{beatId, history, echoVoice?, text?}}
+ *        Operation Kill Chain voice turn. The beat's target answers via the
+ *        mission engine. echoVoice re-voices the player's words first (the
+ *        deepfake beat's cloned voice; demo lines). text = scripted turn, no mic.
  *
  * Server → client
  *   listening | speech | pause | partial{text} | turn_end{transcript,reason}
  *   no_speech | reply_text{text} | tts_start{sampleRate} | <binary: u32 turnId + PCM16>
  *   tts_end | tts_failed{npcId, text} | result{data} | metrics{...} | error{message}
+ *   segment{speaker:'player'|'target'}  (mission: whose voice the next audio is)
  *
  * Character speech is Gradium only. When Gradium fails (error, stall, no key)
  * the server sends tts_failed and the client shows the line as text instead.
@@ -144,8 +151,19 @@ interface Speculation {
   firstAudioAt: number | null;
 }
 
+interface MissionTurnCtx {
+  beatId: VectorId;
+  history: { role: 'player' | 'target'; text: string }[];
+  /** re-voice the player's transcript in this voice before the reply */
+  echoVoice: NpcId | null;
+  /** scripted line (demo mode): skip the mic and commit this transcript */
+  scripted: string | null;
+  abort: AbortController;
+}
+
 interface Turn {
   id: number;
+  mission: MissionTurnCtx | null;
   npcId: NpcId;
   worldState: WorldState;
   npcs: Record<NpcId, NpcState>;
@@ -280,24 +298,28 @@ class LiveVoiceConnection {
     this.speakJob?.tts.cancel();
     this.speakJob = null;
 
-    const npcId = msg.npcId as NpcId;
-    if (!isNpcId(npcId) || !msg.worldState || !msg.npcs) {
+    const mission = parseMission(msg.mission);
+    const npcId = mission ? missionVoice(mission.beatId) : (msg.npcId as NpcId);
+    if (!isNpcId(npcId) || (!mission && (!msg.worldState || !msg.npcs))) {
       this.send({ type: 'error', stage: 'start', message: 'Invalid voice turn payload.' });
       return;
     }
 
     let asr: GradiumAsrStream | null = null;
-    try {
-      asr = new GradiumAsrStream(8);
-    } catch {
-      asr = null;
+    if (!mission?.scripted) {
+      try {
+        asr = new GradiumAsrStream(8);
+      } catch {
+        asr = null;
+      }
     }
 
     const turn: Turn = {
       id: Number(msg.turnId) >>> 0,
+      mission,
       npcId,
-      worldState: msg.worldState as WorldState,
-      npcs: msg.npcs as Record<NpcId, NpcState>,
+      worldState: (msg.worldState ?? {}) as WorldState,
+      npcs: (msg.npcs ?? {}) as Record<NpcId, NpcState>,
       muted: Boolean(msg.muted),
       detector: new TurnDetector({ asrAvailable: Boolean(asr) }),
       asr,
@@ -362,6 +384,7 @@ class LiveVoiceConnection {
     }
 
     this.send({ type: 'listening', turnId: turn.id });
+    if (mission?.scripted) void this.commitTurn(turn, 'forced');
   }
 
   private transcriptOf(turn: Turn): string {
@@ -407,7 +430,7 @@ class LiveVoiceConnection {
           turn.softAt = Date.now();
           if (turn.asrUp && turn.asr) turn.asr.flush();
           // pay the ~400 ms TTS connect + setup now, not after the reply exists
-          if (!turn.muted && !turn.preTts && process.env.GRADIUM_API_KEY) {
+          if (!turn.muted && !turn.preTts && !turn.mission?.echoVoice && process.env.GRADIUM_API_KEY) {
             try {
               turn.preTts = new GradiumTtsStream(turn.npcId);
               turn.preTts.on('error', () => undefined);
@@ -424,14 +447,15 @@ class LiveVoiceConnection {
             // almost always mid-sentence, so don't spend a model call + TTS session on them
             if (classifyTranscript(text) === 'ambiguous') {
               this.runOverseer(turn, turn.detector.transcriptVersion, text);
-              this.startSpeculation(turn, text);
+              // mission replies are not streamed, so speculating would only burn model calls
+              if (!turn.mission) this.startSpeculation(turn, text);
             }
           }
           break;
         case 'judge':
           this.runOverseer(turn, ev.version, ev.transcript);
           // speculatively start the character's answer while the overseer thinks
-          this.startSpeculation(turn, this.transcriptOf(turn));
+          if (!turn.mission) this.startSpeculation(turn, this.transcriptOf(turn));
           break;
         case 'commit':
           void this.commitTurn(turn, ev.reason);
@@ -453,7 +477,7 @@ class LiveVoiceConnection {
     const abort = new AbortController();
     turn.overseerAbort = abort;
     turn.overseerCalls += 1;
-    const npc = turn.npcs[turn.npcId];
+    const npc = turn.npcs?.[turn.npcId];
     const lastNpcLine = npc?.dialogueHistory?.filter((m) => m.sender === 'npc').slice(-1)[0]?.text;
     void judgeTurnCompletion({
       transcript,
@@ -679,7 +703,7 @@ class LiveVoiceConnection {
 
     await this.finalFlush(turn);
     turn.asr?.close();
-    let transcript = this.transcriptOf(turn);
+    let transcript = turn.mission?.scripted ?? this.transcriptOf(turn);
 
     if (!transcript && turn.pcmBytes > 24000) {
       // Gradium unavailable (or heard nothing): transcribe the buffered audio with Gemini
@@ -697,6 +721,11 @@ class LiveVoiceConnection {
     }
 
     this.send({ type: 'turn_end', turnId: turn.id, transcript, reason, npcId: turn.npcId });
+
+    if (turn.mission) {
+      await this.commitMission(turn, turn.mission, transcript);
+      return;
+    }
 
     let spec = turn.speculation;
     if (!spec || spec.transcript !== transcript || spec.npcId !== turn.npcId) {
@@ -738,11 +767,163 @@ class LiveVoiceConnection {
     }
   }
 
+  // ---------------------------------------------------------------- mission
+  /**
+   * Operation Kill Chain turn: [player's words in the echo voice] → model judges
+   * the beat → the target's reply in their voice. One playback stream per turn so
+   * the lines never overlap; `segment` tells the client whose voice is playing.
+   */
+  private async commitMission(turn: Turn, mission: MissionTurnCtx, transcript: string) {
+    const commitAt = turn.commitAt ?? Date.now();
+    let firstAudioAt: number | null = null;
+    const markAudio = () => {
+      if (firstAudioAt === null) firstAudioAt = Date.now();
+    };
+    if (!turn.muted) this.send({ type: 'tts_start', turnId: turn.id, sampleRate: TTS_SAMPLE_RATE });
+
+    const resultP = runMissionTurn({
+      beatId: mission.beatId,
+      history: mission.history,
+      playerMessage: transcript.slice(0, 600),
+      signal: mission.abort.signal,
+    });
+    let settled = false;
+    resultP.then(
+      () => (settled = true),
+      () => (settled = true) // handled below; avoid an unhandled rejection while the echo plays
+    );
+    const playFiller = () => {
+      if (turn.closed || settled) return;
+      const lines = FILLER_LINES[turn.npcId];
+      const pcm = fillerCache.get(`${turn.npcId}:${turn.fillerIndex % lines.length}`);
+      if (!pcm) return;
+      this.send({ type: 'segment', turnId: turn.id, speaker: 'target' });
+      markAudio();
+      this.sendAudio(turn.id, pcm);
+    };
+
+    if (mission.echoVoice && !turn.muted) {
+      this.send({ type: 'segment', turnId: turn.id, speaker: 'player' });
+      await this.streamLine(turn, mission.echoVoice, transcript, null, markAudio);
+      if (turn.closed) return;
+      // the target reacts ("Right.") if the model is still composing after the echo
+      if (!settled) setTimeout(playFiller, 300);
+    } else if (!turn.muted) {
+      // mask model latency with a short in-character filler, like the heist loop
+      setTimeout(() => {
+        if (firstAudioAt === null) playFiller();
+      }, FILLER_DELAY_MS);
+    }
+
+    let result;
+    try {
+      result = await resultP;
+    } catch (err) {
+      if (turn.closed) return;
+      this.send({
+        type: 'error',
+        turnId: turn.id,
+        stage: 'reply',
+        message: err instanceof Error ? err.message : 'Mission turn failed.',
+      });
+      this.endTurn();
+      return;
+    }
+    if (turn.closed) return;
+
+    this.send({ type: 'reply_text', turnId: turn.id, npcId: turn.npcId, text: result.reply });
+    let voiceFailed = false;
+    if (!turn.muted) {
+      this.send({ type: 'segment', turnId: turn.id, speaker: 'target' });
+      const pre = turn.preTts;
+      turn.preTts = null;
+      const ok = await this.streamLine(turn, turn.npcId, result.reply, pre, markAudio);
+      if (turn.closed) return;
+      if (!ok) {
+        voiceFailed = true;
+        this.send({ type: 'tts_failed', turnId: turn.id, npcId: turn.npcId, text: result.reply });
+      } else {
+        this.send({ type: 'tts_end', turnId: turn.id });
+      }
+    }
+    this.send({ type: 'result', turnId: turn.id, npcId: turn.npcId, mission: true, transcript, data: result, voiceFailed });
+    this.send({
+      type: 'metrics',
+      turnId: turn.id,
+      model: CHARACTER_MODEL,
+      overseerModel: OVERSEER_MODEL,
+      overseerCalls: turn.overseerCalls,
+      commitToFirstAudioMs: firstAudioAt !== null ? Math.max(0, firstAudioAt - commitAt) : null,
+      pauseToCommitMs: turn.softAt ? Math.max(0, commitAt - turn.softAt) : null,
+    });
+    console.log(
+      `[voice] mission ${mission.beatId} turn ${turn.id}: objectiveMet=${result.objectiveMet}, ` +
+        `commit→first audio ${firstAudioAt !== null ? firstAudioAt - commitAt : '-'}ms`
+    );
+    this.endTurn();
+  }
+
+  /** Stream one line of Gradium speech into this turn. Resolves false if it could not be voiced. */
+  private streamLine(
+    turn: Turn,
+    npcId: NpcId,
+    text: string,
+    reuse: GradiumTtsStream | null,
+    onAudio: () => void
+  ): Promise<boolean> {
+    if (!process.env.GRADIUM_API_KEY || !text.trim()) {
+      reuse?.cancel();
+      return Promise.resolve(false);
+    }
+    let tts: GradiumTtsStream;
+    if (reuse && reuse.npcId === npcId && !reuse.isFinished) {
+      tts = reuse;
+      tts.removeAllListeners('error');
+    } else {
+      reuse?.cancel();
+      try {
+        tts = new GradiumTtsStream(npcId);
+      } catch {
+        return Promise.resolve(false);
+      }
+    }
+    return new Promise((resolve) => {
+      let done = false;
+      let gotAudio = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        clearInterval(watch);
+        resolve(ok);
+      };
+      // the turn was cancelled (player interrupted, beat changed): stop speaking
+      const watch = setInterval(() => {
+        if (turn.closed) {
+          tts.cancel();
+          finish(false);
+        }
+      }, 100);
+      tts.on('audio', (chunk: Buffer) => {
+        if (turn.closed) return;
+        gotAudio = true;
+        onAudio();
+        this.sendAudio(turn.id, chunk);
+      });
+      tts.on('end', () => finish(gotAudio));
+      tts.on('error', (err: Error) => {
+        console.warn(`[voice] Gradium could not voice mission line for ${npcId}: ${err.message}`);
+        finish(false);
+      });
+      tts.speak(text.trim().slice(0, 600));
+    });
+  }
+
   private endTurn() {
     const turn = this.turn;
     if (!turn) return;
     turn.closed = true;
     activeTurns = Math.max(0, activeTurns - 1);
+    turn.mission?.abort.abort();
     turn.overseerAbort?.abort();
     turn.asr?.close();
     turn.preTts?.cancel();
@@ -789,6 +970,38 @@ class LiveVoiceConnection {
     });
     tts.speak(clean);
   }
+}
+
+const MISSION_BEAT_BY_ID = new Map(MISSION_BEATS.map((b) => [b.id, b]));
+
+/** The cast voice a mission target speaks with (Aura borrows a real voice). */
+function missionVoice(beatId: VectorId): NpcId {
+  const target = MISSION_BEAT_BY_ID.get(beatId)!.targetNpcId as MissionTargetId;
+  return (MISSION_TTS_VOICE[target] ?? target) as NpcId;
+}
+
+function parseMission(raw: unknown): MissionTurnCtx | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const m = raw as Record<string, unknown>;
+  const beat = MISSION_BEAT_BY_ID.get(m.beatId as VectorId);
+  if (!beat || (beat.kind !== 'conversation' && beat.kind !== 'ai_chat')) return null;
+  const history = Array.isArray(m.history)
+    ? m.history
+        .filter(
+          (h): h is { role: 'player' | 'target'; text: string } =>
+            !!h && (h.role === 'player' || h.role === 'target') && typeof h.text === 'string'
+        )
+        .slice(-8)
+        .map((h) => ({ role: h.role, text: h.text.slice(0, 600) }))
+    : [];
+  const scripted = typeof m.text === 'string' && m.text.trim() ? m.text.trim().slice(0, 600) : null;
+  return {
+    beatId: beat.id,
+    history,
+    echoVoice: isNpcId(m.echoVoice) ? m.echoVoice : null,
+    scripted,
+    abort: new AbortController(),
+  };
 }
 
 export const LIVE_VOICE_PATH = '/api/voice/live';
